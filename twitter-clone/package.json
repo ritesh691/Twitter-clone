@@ -1,0 +1,9 @@
+{
+  "name": "twitter-clone-project",
+  "version": "1.0.0",
+  "description": "Project workspace runner for Twitter Clone",
+  "scripts": {
+    "start": "npm --prefix backend start",
+    "dev": "npm --prefix backend run dev"
+  }
+}

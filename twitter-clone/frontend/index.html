@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#050505" />
+  <title>Twittr | Your world in real time</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script>
+    (function () {
+      try {
+        const raw = localStorage.getItem('twittr_display_settings');
+        if (raw) {
+          const cfg = JSON.parse(raw);
+          if (cfg.theme) document.documentElement.setAttribute('data-theme', cfg.theme);
+          if (cfg.fontSize) document.documentElement.setAttribute('data-font-size', cfg.fontSize);
+          if (cfg.accent) document.documentElement.setAttribute('data-accent', cfg.accent);
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+
+<body>
+  <div id="auth-screen" class="auth-screen">
+    <section class="auth-card" aria-labelledby="auth-title">
+      <span class="brand-mark small">X</span>
+      <h1 id="auth-title">Log in to your account</h1>
+      <p class="auth-subtitle">Continue to your social workspace.</p>
+
+      <form id="login-form" class="auth-form" novalidate>
+        <h2>Welcome back</h2>
+        <label for="login-username">Username or email</label>
+        <input type="text" id="login-username" placeholder="Your username or email" autocomplete="username" />
+        <label for="login-password">Password</label>
+        <input type="password" id="login-password" placeholder="Your password" autocomplete="current-password" />
+        <p class="error-msg" id="login-error" role="alert"></p>
+        <button id="login-btn" class="btn-primary" type="submit">Sign in</button>
+        <a href="#" id="show-forgot-password" class="forgot-link">Forgot password?</a>
+        <p class="switch-auth">New to Twittr? <a href="#" id="show-register">Create account</a></p>
+      </form>
+
+      <form id="register-form" class="auth-form hidden" novalidate>
+        <h2>Create your account</h2>
+
+        <label for="register-name">Name</label>
+        <input type="text" id="register-name" placeholder="Your name" autocomplete="name" />
+        <label for="register-username">Username</label>
+        <input type="text" id="register-username" placeholder="Choose a username" autocomplete="username" />
+        <label for="register-email">Email</label>
+        <input type="email" id="register-email" placeholder="you@example.com" autocomplete="email" />
+        <label for="register-password">Password</label>
+        <input type="password" id="register-password" placeholder="At least 6 characters" autocomplete="new-password" />
+        <label for="register-confirm-password">Confirm password</label>
+        <input type="password" id="register-confirm-password" placeholder="Repeat your password"
+          autocomplete="new-password" />
+        <p class="error-msg" id="register-error" role="alert"></p>
+        <p class="success-msg" id="register-success" role="status"></p>
+        <button id="register-btn" class="btn-primary" type="submit">Create account</button>
+        <p class="switch-auth">Already have an account? <a href="#" id="show-login">Sign in</a></p>
+      </form>
+
+      <form id="forgot-password-form" class="auth-form hidden" novalidate>
+        <h2>Reset password</h2>
+        <p class="auth-subtitle">Enter your username or email and your new password.</p>
+
+        <label for="forgot-username">Username or email</label>
+        <input type="text" id="forgot-username" placeholder="Your username or email" autocomplete="username" />
+        <label for="forgot-new-password">New password</label>
+        <input type="password" id="forgot-new-password" placeholder="At least 6 characters" autocomplete="new-password" />
+        <label for="forgot-confirm-password">Confirm new password</label>
+        <input type="password" id="forgot-confirm-password" placeholder="Repeat your new password" autocomplete="new-password" />
+        <p class="error-msg" id="forgot-error" role="alert"></p>
+        <p class="success-msg" id="forgot-success" role="status"></p>
+        <button id="forgot-btn" class="btn-primary" type="submit">Reset password</button>
+        <p class="switch-auth"><a href="#" id="show-login-from-forgot">Back to Sign in</a></p>
+      </form>
+    </section>
+  </div>
+
+  <div id="app-screen" class="app-screen hidden">
+    <aside class="sidebar">
+      <a class="logo-link" href="#" data-view="home" aria-label="Twittr home"><span class="brand-mark">X</span></a>
+      <nav class="desktop-nav" aria-label="Main navigation">
+        <a href="#" class="nav-item active" data-view="home"><span class="nav-icon"
+            aria-hidden="true">⌂</span><span>Home</span></a>
+        <a href="#" class="nav-item" data-view="explore"><span class="nav-icon"
+            aria-hidden="true">⌕</span><span>Explore</span></a>
+        <a href="#" class="nav-item" data-view="notifications"><span class="nav-icon"
+            aria-hidden="true">♧</span><span>Notifications</span><b class="nav-badge">3</b></a>
+        <a href="#" class="nav-item" data-view="messages"><span class="nav-icon"
+            aria-hidden="true">✉</span><span>Messages</span><b class="nav-badge hidden" id="dm-nav-badge"></b></a>
+        <a href="#" class="nav-item" data-view="bookmarks"><span class="nav-icon"
+            aria-hidden="true">▱</span><span>Bookmarks</span></a>
+        <a href="#" class="nav-item" data-view="profile"><span class="nav-icon"
+            aria-hidden="true">◎</span><span>Profile</span></a>
+        <a href="#" class="nav-item" data-view="more"><span class="nav-icon"
+            aria-hidden="true">•••</span><span>More</span></a>
+      </nav>
+      <button id="sidebar-post-btn" class="btn-primary post-cta">Post</button>
+      <button id="logout-btn" class="profile-chip" title="Log out">
+        <span class="avatar" id="sidebar-avatar">U</span>
+        <span class="profile-chip-copy"><strong id="sidebar-name">User</strong><small
+            id="sidebar-handle">@user</small></span>
+        <span class="more-dots" aria-hidden="true">•••</span>
+      </button>
+    </aside>
+
+    <main class="main-feed">
+      <header class="feed-header">
+        <button class="mobile-logo" data-view="home" aria-label="Home">X</button>
+        <h2 id="feed-title">Home</h2>
+        <button class="icon-button header-action" id="header-action" aria-label="Compose post">✎</button>
+      </header>
+
+      <section id="home-view" class="view-section">
+        <div class="feed-tabs" role="tablist" aria-label="Feed filter">
+          <button class="tab active" role="tab" data-feed-type="for-you">For you</button>
+          <button class="tab" role="tab" data-feed-type="following">Following</button>
+        </div>
+        <div class="composer">
+          <div class="avatar" id="composer-avatar">U</div>
+          <div class="composer-body">
+            <textarea id="tweet-input" maxlength="280" placeholder="What's happening?"
+              aria-label="Post content"></textarea>
+            <div id="composer-media-preview" class="media-preview hidden"></div>
+            <div class="composer-tools">
+              <div class="tool-row" aria-label="Post tools">
+                <input type="file" id="composer-file-input" accept="video/mp4,video/webm,video/quicktime,video/*,image/*" hidden />
+                <button type="button" class="tool-button active-tool" id="add-media-btn" title="Add video or photo" aria-label="Add video or photo">🎥</button>
+                <button type="button" class="tool-button" title="Add GIF" aria-label="Add GIF">GIF</button>
+                <button type="button" class="tool-button" title="Add poll" aria-label="Add poll">▤</button>
+                <button type="button" class="tool-button" title="Add emoji" aria-label="Add emoji">☺</button>
+              </div>
+              <div class="composer-submit"><span id="char-count">280</span><button id="tweet-btn" class="btn-primary"
+                  disabled>Post</button></div>
+            </div>
+          </div>
+        </div>
+        <div id="tweet-list" class="tweet-list"></div>
+        <div class="feed-pagination"><button id="load-more-btn" class="btn-secondary hidden" type="button">Load
+            more</button><span id="feed-end-state" class="feed-end-state hidden">No more posts</span></div>
+      </section>
+
+      <section id="explore-view" class="view-section hidden">
+        <div class="section-intro"><span class="eyebrow">DISCOVER</span>
+          <h1>Explore</h1>
+          <p>Find your people and follow the conversations shaping today.</p>
+        </div>
+        <div class="search-box"><span aria-hidden="true">⌕</span><input id="explore-search" type="search"
+            placeholder="Search Twittr" aria-label="Search Twittr" /></div>
+        <div class="topic-tabs"><button class="topic active" data-explore-category="all">For you</button><button
+            class="topic" data-explore-category="trending">Trending</button><button class="topic"
+            data-explore-category="people">People</button><button class="topic"
+            data-explore-category="posts">Posts</button></div>
+        <div id="explore-trending" class="explore-grid"></div>
+        <div id="explore-results" class="explore-grid"></div>
+        <div class="feed-pagination"><button id="explore-load-more-btn" class="btn-secondary hidden" type="button">Load
+            more</button></div>
+      </section>
+
+      <section id="notifications-view" class="view-section hidden">
+        <div class="section-intro compact"><span class="eyebrow">YOUR ACTIVITY</span>
+          <h1>Notifications</h1>
+        </div>
+        <div id="notification-list" class="notification-list">
+          <p class="loading">Loading notifications...</p>
+        </div>
+      </section>
+
+      <section id="messages-view" class="view-section hidden">
+        <div class="dm-container" id="dm-container">
+          <!-- Left Column: Conversations Sidebar -->
+          <aside class="dm-sidebar" aria-label="Direct messages">
+            <div class="dm-sidebar-header">
+              <div class="dm-header-title">
+                <h2>Messages</h2>
+              </div>
+              <button type="button" class="dm-icon-btn dm-open-compose-btn" id="dm-new-btn" title="New message" aria-label="New message">
+                <svg viewBox="0 0 24 24" aria-hidden="true" class="dm-icon"><path d="M2.25 6.75C2.25 5.50736 3.25736 4.5 4.5 4.5H19.5C20.7426 4.5 21.75 5.50736 21.75 6.75V17.25C21.75 18.4926 20.7426 19.5 19.5 19.5H4.5C3.25736 19.5 2.25 18.4926 2.25 17.25V6.75ZM4.5 6C4.08579 6 3.75 6.33579 3.75 6.75V7.47285L11.5361 12.6636C11.819 12.8522 12.181 12.8522 12.4639 12.6636L20.25 7.47285V6.75C20.25 6.33579 19.9142 6 19.5 6H4.5ZM20.25 9.27715L13.2982 13.9117C12.5152 14.4337 11.4848 14.4337 10.7018 13.9117L3.75 9.27715V17.25C3.75 17.6642 4.08579 18 4.5 18H19.5C19.9142 18 20.25 17.6642 20.25 17.25V9.27715Z"></path></svg>
+              </button>
+            </div>
+
+            <!-- Search Field -->
+            <div class="dm-search-bar">
+              <span class="dm-search-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" class="dm-icon-sm"><path d="M10.25 3.75a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM2.25 10.25a8 8 0 1 1 14.28 4.873l4.8 4.799a.75.75 0 1 1-1.06 1.06l-4.8-4.8A8 8 0 0 1 2.25 10.25Z"></path></svg>
+              </span>
+              <input type="text" id="dm-search-input" placeholder="Search Direct Messages" aria-label="Search Direct Messages" />
+              <button type="button" id="dm-search-clear" class="dm-search-clear hidden" aria-label="Clear search">×</button>
+            </div>
+
+            <!-- Conversation List -->
+            <div id="dm-conversation-list" class="dm-conversation-list" role="region" aria-label="Conversation list">
+              <div class="dm-loading"><span class="loading-spinner"></span>Loading conversations...</div>
+            </div>
+            <!-- Backward-compatibility container for legacy references -->
+            <div id="conversation-list" class="hidden"></div>
+          </aside>
+
+          <!-- Right Column: Chat Window -->
+          <main class="dm-chat-panel" id="dm-chat-panel" aria-label="Chat window">
+            <!-- Empty State (when no conversation is active) -->
+            <div class="dm-empty-view" id="dm-empty-view">
+              <div class="dm-empty-content">
+                <h2>Select a conversation</h2>
+                <p>Choose a conversation from the list to read and reply to messages, or start a new conversation.</p>
+                <button type="button" class="btn-primary dm-empty-btn dm-open-compose-btn" id="dm-empty-new-btn">New message</button>
+              </div>
+            </div>
+            <!-- Backward-compatibility container for legacy references -->
+            <div id="chat-window" class="hidden"></div>
+
+            <!-- Active Chat Window -->
+            <div class="dm-active-chat hidden" id="dm-active-chat">
+              <!-- Chat Header -->
+              <header class="dm-chat-header">
+                <button type="button" class="dm-back-btn" id="dm-back-btn" title="Back to conversations" aria-label="Back to conversations">
+                  <svg viewBox="0 0 24 24" class="dm-icon"><path d="M7.414 13l5.043 5.04-1.414 1.42L3.586 12l7.457-7.46 1.414 1.42L7.414 11H21v2H7.414z"></path></svg>
+                </button>
+                <div class="dm-header-user">
+                  <button type="button" class="dm-header-avatar avatar profile-link" id="dm-chat-user-avatar" data-profile-username="">U</button>
+                  <div class="dm-header-meta">
+                    <strong class="dm-chat-user-name" id="dm-chat-user-name">Name</strong>
+                    <span class="dm-chat-user-handle muted" id="dm-chat-user-handle">@username</span>
+                  </div>
+                </div>
+                <div class="dm-header-actions">
+                  <button type="button" class="dm-icon-btn profile-link" id="dm-view-profile-btn" data-profile-username="" title="View profile" aria-label="View profile">
+                    <svg viewBox="0 0 24 24" class="dm-icon-sm"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"></path></svg>
+                  </button>
+                </div>
+              </header>
+
+              <!-- Messages Scrollable History -->
+              <div class="dm-messages-container" id="dm-messages-container">
+                <div class="dm-chat-intro" id="dm-chat-intro"></div>
+                <div class="dm-messages-stream" id="dm-messages-stream"></div>
+              </div>
+
+              <!-- Message Composer Footer -->
+              <footer class="dm-composer-footer">
+                <form id="dm-composer-form" class="dm-composer-form" novalidate>
+                  <div class="dm-composer-input-wrapper">
+                    <textarea id="dm-message-input" class="dm-message-input" rows="1" maxlength="1000" placeholder="Write your message..." aria-label="Write your message..."></textarea>
+                  </div>
+                  <button type="submit" id="dm-send-btn" class="dm-send-btn" title="Send message (Enter)" aria-label="Send message" disabled>
+                    <svg viewBox="0 0 24 24" class="dm-send-icon" aria-hidden="true"><path d="M2.504 21.866l.526-2.108C3.74 16.918 5.018 15.68 6.64 14.94l10.14-4.63-10.14-4.63c-1.62-.74-2.9-1.978-3.61-4.818L2.504 2.134A1 1 0 0 1 3.86 1.01l18.497 9.248a1 1 0 0 1 0 1.784L3.86 21.29a1 1 0 0 1-1.356-.424z"></path></svg>
+                  </button>
+                </form>
+                <div id="dm-composer-error" class="dm-composer-error hidden" role="alert"></div>
+              </footer>
+            </div>
+          </main>
+        </div>
+      </section>
+
+      <section id="bookmarks-view" class="view-section hidden">
+        <div class="section-intro compact"><span class="eyebrow">SAVED FOR LATER</span>
+          <h1>Bookmarks</h1>
+          <p>Save posts you want to revisit.</p>
+        </div>
+        <div id="bookmark-list" class="tweet-list">
+          <p class="loading">Loading bookmarks...</p>
+        </div>
+      </section>
+
+      <section id="profile-view" class="view-section hidden">
+        <div id="profile-cover" class="profile-cover"></div>
+        <div class="profile-details">
+          <div class="profile-avatar avatar" id="profile-avatar">U</div><button class="btn-secondary edit-profile">Edit
+            profile</button><button id="profile-follow-btn" class="btn-primary profile-follow-btn follow-btn hidden"
+            data-username="">Follow</button>
+          <h1 id="profile-name"></h1>
+          <p id="profile-username" class="muted"></p>
+          <p id="profile-bio" class="profile-bio">Building in public and sharing the journey.</p>
+          <div class="profile-meta"><span>◷ Joined <strong id="profile-join-date">-</strong></span><span><strong
+                id="profile-following-count">0</strong> Following</span><span><strong
+                id="profile-follower-count">0</strong> Followers</span></div>
+        </div>
+        <div class="profile-tabs"><button class="tab active" data-profile-tab="posts">Posts</button><button class="tab"
+            data-profile-tab="replies">Replies</button><button class="tab"
+            data-profile-tab="media">Media</button><button class="tab" data-profile-tab="likes">Likes</button></div>
+        <div id="profile-tweet-list" class="tweet-list"></div>
+      </section>
+
+      <section id="more-view" class="view-section hidden">
+        <div class="section-intro compact"><span class="eyebrow">SETTINGS</span>
+          <h1>More</h1>
+        </div>
+        <div class="settings-list">
+          <button id="more-display-btn" type="button" aria-haspopup="dialog">
+            <span>◐</span>
+            <div><strong>Display</strong><small>Customize how Twittr looks</small></div>
+            <b>›</b>
+          </button>
+          <button id="more-privacy-btn" type="button">
+            <span>◎</span>
+            <div><strong>Privacy and safety</strong><small>Control what you see and share</small></div>
+            <b>›</b>
+          </button>
+          <button id="more-help-btn" type="button">
+            <span>?</span>
+            <div><strong>Help Center</strong><small>Find answers and get support</small></div>
+            <b>›</b>
+          </button>
+        </div>
+      </section>
+
+      <!-- Privacy and safety view -->
+      <section id="privacy-view" class="view-section hidden">
+        <div class="section-intro compact settings-header">
+          <button id="privacy-back-btn" class="back-link-btn" type="button" aria-label="Back to More">
+            ← <span>More</span>
+          </button>
+          <div class="settings-header-text">
+            <span class="eyebrow">SETTINGS</span>
+            <h1>Privacy and safety</h1>
+            <p class="muted">Manage what information you see and share on Twittr</p>
+          </div>
+        </div>
+
+        <form id="privacy-form" class="settings-container">
+          <div class="settings-group">
+            <h3>Your posts &amp; audience</h3>
+            <div class="setting-row">
+              <div class="setting-copy">
+                <label for="setting-protect-posts"><strong>Protect your posts</strong></label>
+                <small>When enabled, only people who follow you can see your posts and profile activity. Your posts will not appear in the public feed for non-followers.</small>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" id="setting-protect-posts" name="isPrivate" />
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="settings-group">
+            <h3>Discoverability</h3>
+            <div class="setting-row">
+              <div class="setting-copy">
+                <label for="setting-discoverable"><strong>Let others find you</strong></label>
+                <small>Allow people who search for you or view recommendations to discover your account.</small>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" id="setting-discoverable" name="discoverable" checked />
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="settings-group">
+            <h3>Direct messages</h3>
+            <div class="setting-row">
+              <div class="setting-copy">
+                <label for="setting-allow-dm"><strong>Allow message requests from everyone</strong></label>
+                <small>When disabled, only users you follow will be able to send you direct messages.</small>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" id="setting-allow-dm" name="allowDirectMessages" checked />
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="settings-group">
+            <h3>Notifications &amp; content</h3>
+            <div class="setting-row">
+              <div class="setting-copy">
+                <label for="setting-email-notif"><strong>Email notifications</strong></label>
+                <small>Receive periodic email digests, security notifications, and announcements.</small>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" id="setting-email-notif" name="emailNotifications" checked />
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="setting-row">
+              <div class="setting-copy">
+                <label for="setting-quality-filter"><strong>Quality filter</strong></label>
+                <small>Filter lower-quality content and suspected spam from your notifications and feed.</small>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" id="setting-quality-filter" name="qualityFilter" />
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="settings-group">
+            <h3>Safety: Mute and Block</h3>
+            <p class="muted" style="margin: 0 0 0.8rem; font-size: 0.82rem;">Manage accounts you have restricted from viewing or interacting with you.</p>
+            <div class="subtabs">
+              <button type="button" class="subtab active" data-safety-tab="blocked">Blocked accounts (<span id="blocked-count">0</span>)</button>
+              <button type="button" class="subtab" data-safety-tab="muted">Muted accounts (<span id="muted-count">0</span>)</button>
+            </div>
+
+            <div id="safety-blocked-panel" class="safety-panel">
+              <div class="safety-action-bar">
+                <input type="text" id="block-user-input" placeholder="Enter username to block (e.g. alexbuilds)" aria-label="Username to block" />
+                <button type="button" id="block-user-btn" class="btn-secondary">Block</button>
+              </div>
+              <div id="blocked-users-list" class="safety-user-list">
+                <p class="empty">No blocked accounts.</p>
+              </div>
+            </div>
+
+            <div id="safety-muted-panel" class="safety-panel hidden">
+              <div class="safety-action-bar">
+                <input type="text" id="mute-user-input" placeholder="Enter username to mute (e.g. mayacreates)" aria-label="Username to mute" />
+                <button type="button" id="mute-user-btn" class="btn-secondary">Mute</button>
+              </div>
+              <div id="muted-users-list" class="safety-user-list">
+                <p class="empty">No muted accounts.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-actions">
+            <button type="submit" id="save-privacy-btn" class="btn-primary">Save privacy changes</button>
+            <span id="privacy-status" class="status-text" aria-live="polite"></span>
+          </div>
+        </form>
+      </section>
+
+      <!-- Help Center view -->
+      <section id="help-view" class="view-section hidden">
+        <div class="section-intro compact settings-header">
+          <button id="help-back-btn" class="back-link-btn" type="button" aria-label="Back to More">
+            ← <span>More</span>
+          </button>
+          <div class="settings-header-text">
+            <span class="eyebrow">SUPPORT</span>
+            <h1>Help Center</h1>
+            <p class="muted">Find answers, step-by-step guides, and support for Twittr</p>
+          </div>
+        </div>
+
+        <div class="help-container">
+          <div class="help-search-box">
+            <span aria-hidden="true">⌕</span>
+            <input id="help-search-input" type="search" placeholder="Search guides, questions, troubleshooting..." aria-label="Search help center" />
+          </div>
+
+          <div class="help-categories" role="tablist" aria-label="Help categories">
+            <button type="button" class="help-pill active" data-help-cat="all">All topics</button>
+            <button type="button" class="help-pill" data-help-cat="faq">FAQs</button>
+            <button type="button" class="help-pill" data-help-cat="account">Account &amp; Login</button>
+            <button type="button" class="help-pill" data-help-cat="posting">Posting &amp; Feed</button>
+            <button type="button" class="help-pill" data-help-cat="privacy">Privacy &amp; Safety</button>
+            <button type="button" class="help-pill" data-help-cat="troubleshooting">Troubleshooting</button>
+          </div>
+
+          <div id="help-articles-list" class="help-accordion-list"></div>
+
+          <div class="help-contact-box">
+            <h3>Need further assistance?</h3>
+            <p class="muted">Send an inquiry to Twittr support and we will get back to you.</p>
+            <form id="help-contact-form" class="help-contact-form">
+              <input type="text" id="help-ticket-subject" placeholder="Subject or topic" required />
+              <textarea id="help-ticket-message" placeholder="Describe your question or issue in detail..." rows="3" required></textarea>
+              <button type="submit" id="help-ticket-submit" class="btn-primary">Submit request</button>
+              <p id="help-ticket-feedback" class="help-ticket-success hidden">✓ Your request has been received. Our team will review it shortly.</p>
+            </form>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <aside class="right-panel">
+      <div class="search-box"><span aria-hidden="true">⌕</span><input id="feed-search" type="search"
+          placeholder="Search" aria-label="Search feed" /></div>
+      <div class="widget trends-widget">
+        <div class="widget-heading"><span class="eyebrow">LIVE NOW</span>
+          <h3>What's happening</h3>
+        </div>
+        <div class="trend"><small>Technology · Trending</small><strong>#BuildInPublic</strong><span>18.4K posts</span>
+        </div>
+        <div class="trend"><small>Trending in your area</small><strong>Open source</strong><span>9,821 posts</span>
+        </div>
+        <div class="trend"><small>Culture · Trending</small><strong>Weekend plans</strong><span>4,205 posts</span></div>
+        <button class="show-more">Show more</button>
+      </div>
+      <div class="widget follow-widget">
+        <div class="widget-heading"><span class="eyebrow">COMMUNITY</span>
+          <h3>Who to follow</h3>
+        </div>
+        <div class="suggestion">
+          <div class="avatar">A</div>
+          <div><strong>Alex Chen</strong><small>@alexbuilds</small></div><button class="follow-btn" data-username="alexbuilds">Follow</button>
+        </div>
+        <div class="suggestion">
+          <div class="avatar coral">M</div>
+          <div><strong>Maya Singh</strong><small>@mayacreates</small></div><button class="follow-btn" data-username="mayacreates">Follow</button>
+        </div><button class="show-more">Show more</button>
+      </div>
+      <footer>Terms of Service&nbsp;&nbsp; Privacy Policy&nbsp;&nbsp; Cookie Policy<br />© 2026 Twittr</footer>
+    </aside>
+  </div>
+
+  <nav class="mobile-nav" aria-label="Mobile navigation"><a href="#" class="nav-item active"
+      data-view="home">⌂<span>Home</span></a><a href="#" class="nav-item"
+      data-view="explore">⌕<span>Explore</span></a><a href="#" class="nav-item"
+      data-view="notifications">♧<span>Alerts</span></a><a href="#" class="nav-item"
+      data-view="messages">✉<span>Messages</span></a><a href="#" class="nav-item"
+      data-view="profile">◎<span>Profile</span></a></nav>
+  <button id="mobile-compose-btn" class="mobile-compose-btn" aria-label="Create post">＋</button>
+  <div id="compose-modal" class="modal-backdrop hidden">
+    <form id="compose-modal-form" class="modal compose-modal" novalidate>
+      <button id="close-compose-btn" class="modal-close" type="button" aria-label="Close composer">×</button>
+      <div class="compose-modal-heading">
+        <div class="avatar" id="modal-composer-avatar">U</div>
+        <h2>Create post</h2>
+      </div>
+      <div id="quote-preview" class="quoted-post hidden"></div>
+      <textarea id="compose-modal-input" maxlength="280" placeholder="What's happening?"
+        aria-label="Post content"></textarea>
+      <div id="modal-media-preview" class="media-preview hidden"></div>
+      <p id="compose-modal-error" class="error-msg" role="alert"></p>
+      <div class="modal-tools-row">
+        <input type="file" id="modal-file-input" accept="video/mp4,video/webm,video/quicktime,video/*,image/*" hidden />
+        <button type="button" class="tool-button active-tool" id="modal-add-media-btn" title="Add video or photo" aria-label="Add video or photo">🎥</button>
+      </div>
+      <div class="modal-actions"><span id="compose-modal-count">280</span><button id="compose-modal-submit"
+          class="btn-primary" type="submit" disabled>Post</button></div>
+    </form>
+  </div>
+  <div id="repost-menu" class="modal-backdrop hidden">
+    <section class="modal repost-menu-modal" role="dialog" aria-modal="true" aria-labelledby="repost-menu-title"><button
+        id="close-repost-menu-btn" class="modal-close" type="button" aria-label="Close repost menu">×</button>
+      <h2 id="repost-menu-title">Share this post</h2><button id="repost-action-btn" class="menu-action"
+        type="button">Repost</button><button id="quote-post-action-btn" class="menu-action" type="button">Quote
+        Post</button><button id="cancel-repost-btn" class="menu-action muted-action" type="button">Cancel</button>
+    </section>
+  </div>
+  <div id="reply-modal" class="modal-backdrop hidden">
+    <section class="modal reply-modal" role="dialog" aria-modal="true" aria-labelledby="reply-title"><button
+        id="close-reply-btn" class="modal-close" type="button" aria-label="Close reply">×</button>
+      <h2 id="reply-title">Reply to post</h2>
+      <div id="reply-original" class="reply-original"></div><button id="open-thread-btn" class="thread-toggle"
+        type="button">Open full thread</button>
+      <div id="reply-thread" class="reply-thread">
+        <p id="reply-loading" class="loading">Loading replies...</p>
+      </div><textarea id="reply-input" maxlength="280" placeholder="Post your reply"
+        aria-label="Reply content"></textarea>
+      <div class="modal-actions"><span id="reply-count">280</span><button id="submit-reply-btn" class="btn-primary"
+          type="button">Reply</button></div>
+      <p id="reply-error" class="error-msg" role="alert"></p>
+    </section>
+  </div>
+  <div id="edit-profile-modal" class="modal-backdrop hidden">
+    <form id="edit-profile-form" class="modal" novalidate><button id="close-edit-profile-btn" class="modal-close"
+        type="button" aria-label="Close edit profile">×</button>
+      <h2>Edit profile</h2><label for="edit-profile-name">Name</label><input id="edit-profile-name" type="text"
+        maxlength="80" required /><label for="edit-profile-username">Username</label><input id="edit-profile-username"
+        type="text" maxlength="30" required /><label for="edit-profile-bio">Bio</label><textarea id="edit-profile-bio"
+        maxlength="160" rows="4"></textarea>
+      <p id="edit-profile-error" class="error-msg" role="alert"></p>
+      <div class="modal-actions"><span id="edit-profile-count">160</span><button id="save-profile-btn"
+          class="btn-primary" type="submit">Save changes</button></div>
+    </form>
+  </div>
+  <div id="share-menu" class="share-menu hidden"><button type="button" data-share-action="copy">Copy
+      link</button><button type="button" data-share-action="native">Share...</button></div>
+  <div id="post-more-menu" class="modal-backdrop hidden">
+    <section class="modal repost-menu-modal" role="dialog" aria-modal="true" aria-labelledby="post-more-title"><button
+        id="close-post-more-btn" class="modal-close" type="button" aria-label="Close post menu">×</button>
+      <h2 id="post-more-title">Post options</h2><button id="more-bookmark-btn" class="menu-action"
+        type="button">Bookmark</button><button id="more-share-btn" class="menu-action"
+        type="button">Share</button><button id="more-copy-btn" class="menu-action" type="button">Copy
+        link</button><button id="more-delete-btn" class="menu-action danger-action hidden"
+        type="button">Delete</button><button id="cancel-post-more-btn" class="menu-action muted-action"
+        type="button">Cancel</button>
+    </section>
+  </div>
+  <div id="display-modal" class="modal-backdrop hidden">
+    <section class="modal display-modal" role="dialog" aria-modal="true" aria-labelledby="display-modal-title">
+      <button id="close-display-modal-btn" class="modal-close" type="button" aria-label="Close display settings">×</button>
+      <div class="display-modal-header">
+        <h2 id="display-modal-title">Customize your view</h2>
+        <p class="muted">Manage your font size, color, and background. These settings affect your view on this browser.</p>
+      </div>
+
+      <!-- Live Preview Tweet Card -->
+      <div class="display-preview-card" aria-label="Display live preview">
+        <div class="tweet-top">
+          <div class="avatar" style="background: linear-gradient(145deg, var(--accent), var(--accent-strong)); color: var(--accent-ink);">X</div>
+          <div class="tweet-body">
+            <div class="tweet-header">
+              <strong class="tweet-name">Twittr</strong>
+              <span class="tweet-username">@twittr</span>
+              <span class="tweet-time">· now</span>
+            </div>
+            <div class="tweet-content">
+              At the heart of Twittr are short messages — called posts — which may include photos, videos, links, and text.
+            </div>
+            <div class="tweet-actions">
+              <span class="tweet-action">↩ <span>1.2K</span></span>
+              <span class="tweet-action">↻ <span>4.8K</span></span>
+              <span class="tweet-action" style="color: var(--accent);">♥ <span>32.5K</span></span>
+              <span class="tweet-action">↗</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Font Size Option -->
+      <div class="display-section">
+        <span class="display-section-title">Font size</span>
+        <div class="font-size-picker">
+          <span class="font-size-label small-label">Aa</span>
+          <div class="font-size-track" role="radiogroup" aria-label="Font size">
+            <button type="button" class="font-size-step" data-size="small" role="radio" aria-checked="false" aria-label="Small font size" title="Small"></button>
+            <button type="button" class="font-size-step active" data-size="medium" role="radio" aria-checked="true" aria-label="Medium font size" title="Default"></button>
+            <button type="button" class="font-size-step" data-size="large" role="radio" aria-checked="false" aria-label="Large font size" title="Large"></button>
+          </div>
+          <span class="font-size-label large-label">Aa</span>
+        </div>
+      </div>
+
+      <!-- Color / Accent Option -->
+      <div class="display-section">
+        <span class="display-section-title">Color</span>
+        <div class="color-picker" role="radiogroup" aria-label="Accent color">
+          <button type="button" class="color-swatch color-blue active" data-color="blue" role="radio" aria-checked="true" aria-label="Blue color" title="Blue">✓</button>
+          <button type="button" class="color-swatch color-yellow" data-color="yellow" role="radio" aria-checked="false" aria-label="Yellow color" title="Yellow">✓</button>
+          <button type="button" class="color-swatch color-pink" data-color="pink" role="radio" aria-checked="false" aria-label="Pink color" title="Pink">✓</button>
+          <button type="button" class="color-swatch color-purple" data-color="purple" role="radio" aria-checked="false" aria-label="Purple color" title="Purple">✓</button>
+          <button type="button" class="color-swatch color-orange" data-color="orange" role="radio" aria-checked="false" aria-label="Orange color" title="Orange">✓</button>
+          <button type="button" class="color-swatch color-green" data-color="green" role="radio" aria-checked="false" aria-label="Green color" title="Green">✓</button>
+        </div>
+      </div>
+
+      <!-- Theme Background Options -->
+      <div class="display-section">
+        <span class="display-section-title">Background</span>
+        <div class="theme-picker" role="radiogroup" aria-label="Background theme">
+          <label class="theme-card theme-light-card active" data-theme="light">
+            <input type="radio" name="display-theme" value="light" checked />
+            <span class="theme-radio-dot"></span>
+            <strong>Default</strong>
+          </label>
+          <label class="theme-card theme-dim-card" data-theme="dim">
+            <input type="radio" name="display-theme" value="dim" />
+            <span class="theme-radio-dot"></span>
+            <strong>Dim</strong>
+          </label>
+          <label class="theme-card theme-dark-card" data-theme="dark">
+            <input type="radio" name="display-theme" value="dark" />
+            <span class="theme-radio-dot"></span>
+            <strong>Lights out</strong>
+          </label>
+        </div>
+      </div>
+
+      <div class="display-modal-actions">
+        <button type="button" id="cancel-display-btn" class="btn-secondary">Cancel</button>
+        <button type="button" id="apply-display-btn" class="btn-primary">Apply</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- New Direct Message Modal -->
+  <div id="dm-new-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="dm-new-modal-title">
+    <div class="modal dm-new-modal-dialog">
+      <header class="dm-modal-header">
+        <button type="button" class="modal-close" id="dm-new-modal-close" aria-label="Close modal">×</button>
+        <h2 id="dm-new-modal-title">New message</h2>
+      </header>
+      <div class="dm-modal-search">
+        <span class="dm-search-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" class="dm-icon-sm"><path d="M10.25 3.75a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM2.25 10.25a8 8 0 1 1 14.28 4.873l4.8 4.799a.75.75 0 1 1-1.06 1.06l-4.8-4.8A8 8 0 0 1 2.25 10.25Z"></path></svg>
+        </span>
+        <input type="text" id="dm-user-search-input" placeholder="Search people by name or @username" aria-label="Search people by name or @username" autocomplete="off" />
+      </div>
+      <div class="dm-modal-user-list" id="dm-user-search-results">
+        <p class="empty">Type a name or username to find people.</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-region" class="toast-region" aria-live="polite"></div>
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/feed.js"></script>
+  <script src="js/app.js"></script>
+</body>
+
+</html>

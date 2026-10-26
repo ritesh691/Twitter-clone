@@ -1,0 +1,48 @@
+const express = require('express');
+const cors = require('cors');
+const path = require('path');
+
+const authRoutes = require('./routes/auth');
+const tweetRoutes = require('./routes/tweets');
+const userRoutes = require('./routes/users');
+const messageRoutes = require('./routes/messages');
+const uploadRoutes = require('./routes/upload');
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+app.use(cors());
+app.use(express.json({ limit: '100mb' }));
+app.use(express.urlencoded({ limit: '100mb', extended: true }));
+
+// Serve the frontend as static files
+app.use(express.static(path.join(__dirname, '../frontend')));
+
+// API routes
+app.use('/api/auth', authRoutes);
+app.use('/api/tweets', tweetRoutes);
+app.use('/api/users', userRoutes);
+app.use('/api/messages', messageRoutes);
+app.use('/api/upload', uploadRoutes);
+
+// Any other GET request falls back to the frontend's index.html
+app.get('*', (req, res) => {
+  res.sendFile(path.join(__dirname, '../frontend/index.html'));
+});
+
+function startServer(port) {
+  const server = app.listen(port, () => {
+    console.log(`✅ Server running at http://localhost:${port}`);
+  });
+
+  server.on('error', (err) => {
+    if (err.code === 'EADDRINUSE') {
+      console.warn(`⚠️ Port ${port} is in use, trying port ${port + 1}...`);
+      startServer(port + 1);
+    } else {
+      console.error('Server error:', err);
+    }
+  });
+}
+
+startServer(Number(PORT));

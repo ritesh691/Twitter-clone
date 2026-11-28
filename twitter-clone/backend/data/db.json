@@ -5,14 +5,12 @@
       "username": "RiteshPras",
       "name": "Ritesh Prasad",
       "password": "$2a$10$aNvzWjK3p/HkUBWf7Twh.elNF7a.T6K7wnDT16N6nKeM7K1.9/94q",
+      "email": "guptaritesh3637@gmail.com",
       "bio": "I am Ritesh Gupta .",
       "createdAt": "2026-09-14T17:19:59.249Z",
       "followers": [],
       "following": [
-        "1789413959355",
-        "1792861563882",
-        "1792865000001",
-        "1792862904904"
+        "1789413959355"
       ],
       "bookmarks": [],
       "isPrivate": false,
@@ -809,6 +807,44 @@
       "qualityFilter": false,
       "blockedUsers": [],
       "mutedUsers": []
+    },
+    {
+      "id": "1793044197532",
+      "username": "alpha_1793044197352",
+      "name": "User Action Alpha",
+      "email": "alpha_1793044197352@test.com",
+      "password": "$2a$10$VBxRMcA/hgUJEkd4VlaGFuaOwRoVkJnfNyDfoXzJVcVp37gS3mCm.",
+      "bio": "",
+      "followers": [],
+      "following": [],
+      "bookmarks": [],
+      "createdAt": "2026-10-26T19:49:57.532Z",
+      "isPrivate": false,
+      "discoverable": true,
+      "allowDirectMessages": true,
+      "emailNotifications": true,
+      "qualityFilter": false,
+      "blockedUsers": [],
+      "mutedUsers": []
+    },
+    {
+      "id": "1793044197670",
+      "username": "beta_1793044197352",
+      "name": "User Action Beta",
+      "email": "beta_1793044197352@test.com",
+      "password": "$2a$10$ZhUxvTqTO5D5Yp8SwEjxsuKWsKQ5/Jt1vh.iXLCrNyR6RiATRiAtW",
+      "bio": "",
+      "followers": [],
+      "following": [],
+      "bookmarks": [],
+      "createdAt": "2026-10-26T19:49:57.671Z",
+      "isPrivate": false,
+      "discoverable": true,
+      "allowDirectMessages": true,
+      "emailNotifications": true,
+      "qualityFilter": false,
+      "blockedUsers": [],
+      "mutedUsers": []
     }
   ],
   "tweets": [
@@ -984,6 +1020,18 @@
       ],
       "quoteTweetId": null,
       "createdAt": "2026-10-25T17:55:57.821Z"
+    },
+    {
+      "id": "1793042685588",
+      "authorId": "1789406399249",
+      "content": "JADU boy",
+      "mediaUrl": "/uploads/1793042685563_WIN_20261027_00_53_43_Pro.jpg",
+      "mediaType": "image",
+      "likes": [],
+      "reposts": [],
+      "replies": [],
+      "quoteTweetId": null,
+      "createdAt": "2026-10-26T19:24:45.589Z"
     }
   ],
   "notifications": [

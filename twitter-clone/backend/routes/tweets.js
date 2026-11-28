@@ -137,12 +137,12 @@ router.post('/:id/like', authMiddleware, (req, res) => {
 
   if (!tweet) return res.status(404).json({ error: 'Tweet not found' });
 
-  const likeIndex = tweet.likes.indexOf(req.user.id);
-  if (likeIndex === -1) {
+  const liked = tweet.likes.includes(req.user.id);
+  if (!liked) {
     tweet.likes.push(req.user.id);
     addNotification(db, tweet.authorId, req.user.id, 'like', tweet.id);
   } else {
-    tweet.likes.splice(likeIndex, 1);
+    tweet.likes = tweet.likes.filter((userId) => userId !== req.user.id);
   }
 
   writeDB(db);

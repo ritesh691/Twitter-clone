@@ -14,6 +14,10 @@ function readDB() {
   db.tweets = Array.isArray(db.tweets) ? db.tweets : [];
   db.notifications = Array.isArray(db.notifications) ? db.notifications : [];
   db.messages = Array.isArray(db.messages) ? db.messages : [];
+  db.lists = Array.isArray(db.lists) ? db.lists : [];
+  db.communities = Array.isArray(db.communities) ? db.communities : [];
+  db.calls = Array.isArray(db.calls) ? db.calls : [];
+  db.history = Array.isArray(db.history) ? db.history : [];
   db.users.forEach((user) => {
     user.followers = Array.isArray(user.followers) ? user.followers : [];
     user.following = Array.isArray(user.following) ? user.following : [];
@@ -27,8 +31,8 @@ function readDB() {
     user.mutedUsers = Array.isArray(user.mutedUsers) ? user.mutedUsers : [];
   });
   db.tweets.forEach((tweet) => {
-    tweet.likes = Array.isArray(tweet.likes) ? tweet.likes : [];
-    tweet.reposts = Array.isArray(tweet.reposts) ? tweet.reposts : [];
+    tweet.likes = Array.isArray(tweet.likes) ? [...new Set(tweet.likes)] : [];
+    tweet.reposts = Array.isArray(tweet.reposts) ? [...new Set(tweet.reposts)] : [];
     tweet.replies = Array.isArray(tweet.replies) ? tweet.replies : [];
     tweet.quoteTweetId = typeof tweet.quoteTweetId === 'string' ? tweet.quoteTweetId : null;
   });
@@ -54,6 +58,7 @@ function enrichTweet(tweet, db) {
     repostCount: (tweet.reposts || []).length,
     reposts: tweet.reposts || [],
     replyCount: (tweet.replies || []).length,
+    communityId: tweet.communityId || null,
     quoteTweetId: tweet.quoteTweetId || null,
     quotedTweet: quotedTweet ? {
       id: quotedTweet.id,

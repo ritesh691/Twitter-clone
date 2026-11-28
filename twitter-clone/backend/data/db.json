@@ -10,7 +10,8 @@
       "createdAt": "2026-09-14T17:19:59.249Z",
       "followers": [],
       "following": [
-        "1789413959355"
+        "1789413959355",
+        "1792861563882"
       ],
       "bookmarks": [],
       "isPrivate": false,
@@ -1006,9 +1007,7 @@
       "content": "",
       "mediaUrl": "/uploads/1792950957801_WIN_20260211_12_15_24_Pro.jpg",
       "mediaType": "image",
-      "likes": [
-        "1789406399249"
-      ],
+      "likes": [],
       "reposts": [],
       "replies": [
         {
@@ -1032,6 +1031,18 @@
       "replies": [],
       "quoteTweetId": null,
       "createdAt": "2026-10-26T19:24:45.589Z"
+    },
+    {
+      "id": "1795888400591",
+      "authorId": "1789406399249",
+      "content": "hi everyone .\nGood Morning.",
+      "mediaUrl": null,
+      "mediaType": null,
+      "likes": [],
+      "reposts": [],
+      "replies": [],
+      "quoteTweetId": null,
+      "createdAt": "2026-11-28T17:53:20.591Z"
     }
   ],
   "notifications": [
@@ -1114,6 +1125,14 @@
       "type": "follow",
       "read": false,
       "createdAt": "2026-10-25T12:27:09.337Z"
+    },
+    {
+      "id": "1795889442437",
+      "userId": "1792861563882",
+      "actorId": "1789406399249",
+      "type": "follow",
+      "read": false,
+      "createdAt": "2026-11-28T18:10:42.437Z"
     }
   ],
   "messages": [
@@ -1365,5 +1384,37 @@
       "read": false,
       "createdAt": "2026-10-25T19:39:39.748Z"
     }
-  ]
+  ],
+  "lists": [],
+  "communities": [
+    {
+      "id": "comm_build_in_public",
+      "name": "Build in Public",
+      "topic": "Technology",
+      "description": "Share product updates, launch milestones, and lessons learned while building.",
+      "memberIds": [],
+      "adminId": null,
+      "createdAt": "2026-09-01T10:00:00.000Z"
+    },
+    {
+      "id": "comm_design_ui",
+      "name": "Design & UI Craft",
+      "topic": "Design",
+      "description": "Typography, micro-interactions, design systems, and interface critiques.",
+      "memberIds": [],
+      "adminId": null,
+      "createdAt": "2026-09-02T10:00:00.000Z"
+    },
+    {
+      "id": "comm_web_dev",
+      "name": "Web Developers",
+      "topic": "Engineering",
+      "description": "JavaScript, backend APIs, CSS tricks, and open-source tools.",
+      "memberIds": [],
+      "adminId": null,
+      "createdAt": "2026-09-03T10:00:00.000Z"
+    }
+  ],
+  "calls": [],
+  "history": []
 }

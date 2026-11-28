@@ -7,6 +7,10 @@ const tweetRoutes = require('./routes/tweets');
 const userRoutes = require('./routes/users');
 const messageRoutes = require('./routes/messages');
 const uploadRoutes = require('./routes/upload');
+const listRoutes = require('./routes/lists');
+const communityRoutes = require('./routes/communities');
+const callRoutes = require('./routes/calls');
+const historyRoutes = require('./routes/history');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -24,6 +28,10 @@ app.use('/api/tweets', tweetRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/messages', messageRoutes);
 app.use('/api/upload', uploadRoutes);
+app.use('/api/lists', listRoutes);
+app.use('/api/communities', communityRoutes);
+app.use('/api/calls', callRoutes);
+app.use('/api/history', historyRoutes);
 
 // Any other GET request falls back to the frontend's index.html
 app.get('*', (req, res) => {

@@ -4,6 +4,10 @@ const viewTitles = {
   notifications: 'Notifications',
   messages: 'Messages',
   bookmarks: 'Bookmarks',
+  lists: 'Lists',
+  communities: 'Communities',
+  calls: 'Calls',
+  history: 'History',
   profile: 'Profile',
   more: 'More',
   privacy: 'Privacy and safety',
@@ -34,6 +38,10 @@ async function activateView(view) {
   if (view === 'profile') loadProfile(activeProfileUsername || getCurrentUser().username);
   if (view === 'explore') renderExplore();
   if (view === 'bookmarks') loadBookmarks();
+  if (view === 'lists' && typeof loadLists === 'function') loadLists();
+  if (view === 'communities' && typeof loadCommunities === 'function') loadCommunities();
+  if (view === 'calls' && typeof loadCalls === 'function') loadCalls();
+  if (view === 'history' && typeof loadHistory === 'function') loadHistory();
   if (view === 'notifications') loadNotifications();
   if (view === 'messages') loadConversations();
   if (view === 'privacy') loadPrivacySettings();
@@ -234,8 +242,10 @@ document.getElementById('more-bookmark-btn')?.addEventListener('click', async ()
 document.getElementById('more-delete-btn')?.addEventListener('click', async () => { const tweetId = activeMoreTweetId; closePostMoreMenu(); if (tweetId) await deleteTweet(tweetId); });
 
 document.getElementById('feed-search').addEventListener('input', (event) => loadFeed(event.target.value));
-document.getElementById('explore-search').addEventListener('input', (event) => { clearTimeout(exploreTimer); exploreTimer = setTimeout(() => searchExplore(event.target.value), 250); });
+document.getElementById('explore-search').addEventListener('input', (event) => { clearTimeout(exploreTimer); exploreTimer = setTimeout(() => { exploreQuery = event.target.value.trim(); renderExploreByCategory(exploreCategory); }, 250); });
 document.getElementById('explore-load-more-btn').addEventListener('click', () => searchExplore(exploreQuery, true));
+// Trending row click → search that hashtag in explore
+document.addEventListener('click', (event) => { const row = event.target.closest('.explore-trend-row'); if (!row) return; const tag = row.dataset.trendTag || ''; if (!tag) return; const searchEl = document.getElementById('explore-search'); if (searchEl) searchEl.value = tag; exploreQuery = tag; renderExploreByCategory('all'); document.querySelectorAll('.topic').forEach(t => { t.classList.toggle('active', t.dataset.exploreCategory === 'all'); }); document.getElementById('explore-results').dataset.category = 'all'; exploreCategory = 'all'; showToast(`Showing results for ${tag}`); });
 document.querySelector('.edit-profile').addEventListener('click', () => { const user = getCurrentUser(); document.getElementById('edit-profile-name').value = user.name || ''; document.getElementById('edit-profile-username').value = (user.username || '').replace(/^@/, ''); document.getElementById('edit-profile-bio').value = user.bio || ''; document.getElementById('edit-profile-count').textContent = 160 - document.getElementById('edit-profile-bio').value.length; document.getElementById('edit-profile-error').textContent = ''; document.getElementById('edit-profile-modal').classList.remove('hidden'); });
 document.getElementById('close-edit-profile-btn').addEventListener('click', () => document.getElementById('edit-profile-modal').classList.add('hidden'));
 document.getElementById('edit-profile-modal').addEventListener('click', (event) => { if (event.target.id === 'edit-profile-modal') event.currentTarget.classList.add('hidden'); });
@@ -264,16 +274,230 @@ document.querySelectorAll('.tab:not(.feed-tabs .tab)').forEach((tab) => tab.addE
 document.querySelectorAll('.feed-tabs .tab').forEach((tab) => tab.addEventListener('click', () => { tab.parentElement.querySelectorAll('.tab').forEach((item) => item.classList.remove('active')); tab.classList.add('active'); const feedType = tab.dataset.feedType || (tab.textContent.trim().toLowerCase() === 'following' ? 'following' : 'for-you'); loadFeed(feedQuery, feedType); }));
 document.querySelectorAll('[data-profile-tab]').forEach((tab) => tab.addEventListener('click', () => { document.querySelectorAll('[data-profile-tab]').forEach((item) => item.classList.remove('active')); tab.classList.add('active'); renderProfileTab(tab.dataset.profileTab); }));
 document.addEventListener('click', (event) => { const profileLink = event.target.closest('[data-profile-username]'); if (!profileLink) return; event.preventDefault(); activeProfileUsername = profileLink.dataset.profileUsername; activateView('profile'); });
-document.querySelectorAll('.topic').forEach((topic) => topic.addEventListener('click', () => { topic.parentElement.querySelectorAll('.topic').forEach((item) => item.classList.remove('active')); topic.classList.add('active'); document.getElementById('explore-results').dataset.category = topic.dataset.exploreCategory; renderExplore(); }));
+document.querySelectorAll('.topic').forEach((topic) => topic.addEventListener('click', () => { topic.parentElement.querySelectorAll('.topic').forEach((item) => item.classList.remove('active')); topic.classList.add('active'); const cat = topic.dataset.exploreCategory; document.getElementById('explore-results').dataset.category = cat; renderExploreByCategory(cat); }));
 document.addEventListener('click', async (event) => { const button = event.target.closest('.show-more'); if (!button) return; const widget = button.closest('.widget'); const expanded = widget.classList.toggle('expanded'); if (expanded && !widget.querySelector('.extra-content')) { const extra = document.createElement('div'); extra.className = 'extra-content'; if (widget.classList.contains('trends-widget')) { extra.innerHTML = '<div class="trend" data-trend="Champions League"><small>Sports · Trending</small><strong>Champions League</strong><span>34.2K posts</span></div><div class="trend" data-trend="DeepMind"><small>AI · Trending</small><strong>DeepMind</strong><span>12.5K posts</span></div>'; } else { try { const current = getCurrentUser(); const users = await apiRequest('/users'); extra.innerHTML = users.filter((user) => user.id !== current.id).slice(4).map((user) => `<div class="suggestion"><div class="avatar">${avatarLetter(user.name)}</div><div><button class="profile-link" data-profile-username="${escapeHtml(user.username)}"><strong>${escapeHtml(user.name)}</strong><small>@${escapeHtml(user.username.replace(/^@/, ''))}</small></button></div><button class="follow-btn ${user.isFollowing ? 'following' : ''}" data-username="${escapeHtml(user.username)}">${user.isFollowing ? 'Following' : 'Follow'}</button></div>`).join('') || '<p class="empty">No more suggestions.</p>'; } catch (error) { extra.innerHTML = `<p class="empty">${escapeHtml(error.message)}</p>`; } } button.before(extra); } button.textContent = expanded ? 'Show less' : 'Show more'; showToast(expanded ? 'More content shown' : 'Content collapsed'); });
 document.addEventListener('click', (event) => { const trend = event.target.closest('.trends-widget .trend'); if (!trend) return; const topic = trend.dataset.trend || trend.querySelector('strong')?.textContent?.trim() || ''; if (!topic) return; const feedSearch = document.getElementById('feed-search'); if (feedSearch) feedSearch.value = topic; activateView('home'); loadFeed(topic); showToast(`Showing posts for "${topic}"`); });
 
 async function loadSuggestions(query = '') { try { const users = await apiRequest(`/users?q=${encodeURIComponent(query)}`); const current = getCurrentUser(); const widget = document.querySelector('.follow-widget'); const suggestions = users.filter((user) => user.id !== current.id).slice(0, 4); widget.innerHTML = `<div class="widget-heading"><div class="eyebrow">COMMUNITY</div><h3>Who to follow</h3></div>${suggestions.map((user) => `<div class="suggestion"><div class="avatar">${avatarLetter(user.name)}</div><div><button class="profile-link" data-profile-username="${escapeHtml(user.username)}"><strong>${escapeHtml(user.name)}</strong><small>@${escapeHtml(user.username.replace(/^@/, ''))}</small></button></div><button class="follow-btn ${user.isFollowing ? 'following' : ''}" data-username="${escapeHtml(user.username)}">${user.isFollowing ? 'Following' : 'Follow'}</button></div>`).join('') || '<p class="empty">No suggestions yet.</p>'}<button class="show-more">Show more</button>`; } catch (error) { showToast(error.message); } }
-async function loadUnreadNotificationCount() { try { const result = await apiRequest('/users/me/notifications/unread-count'); const badge = document.querySelector('.nav-badge'); badge.textContent = result.unreadCount > 99 ? '99+' : result.unreadCount || ''; badge.classList.toggle('hidden', !result.unreadCount); } catch (error) { showToast(error.message); } }
-async function searchExplore(query = '', append = false) { if (exploreLoading) return; if (!append) { exploreQuery = query.trim(); explorePage = 1; document.getElementById('explore-results').innerHTML = '<p class="loading">Searching...</p>'; document.getElementById('explore-trending').innerHTML = ''; } exploreLoading = true; const button = document.getElementById('explore-load-more-btn'); button.disabled = true; try { const [tweetResponse, userResponse] = await Promise.all([apiRequest(`/tweets?page=${explorePage}&limit=10&q=${encodeURIComponent(exploreQuery)}`), apiRequest(`/users?page=${explorePage}&limit=10&q=${encodeURIComponent(exploreQuery)}`)]); const tweets = tweetResponse.tweets; const users = userResponse.users; exploreHasMore = tweetResponse.pagination.hasMore || userResponse.pagination.hasMore; const category = document.getElementById('explore-results').dataset.category || 'all'; const userCards = users.map((user) => `<div class="explore-card explore-user"><small>People</small><button class="profile-link" data-profile-username="${escapeHtml(user.username)}"><strong>${escapeHtml(user.name)}</strong><span>@${escapeHtml(user.username.replace(/^@/, ''))}</span></button><small>${user.followerCount} followers</small></div>`).join(''); const postCards = tweets.map((tweet) => `<div class="explore-card explore-post"><small>Post by @${escapeHtml(tweet.author.username.replace(/^@/, ''))}</small><strong>${escapeHtml(tweet.content)}</strong><span>${tweet.likeCount} likes · ${tweet.replyCount || 0} replies · ${timeAgo(tweet.createdAt)}</span></div>`).join(''); const resultMarkup = category === 'people' ? userCards : category === 'posts' ? postCards : userCards + postCards; if (!append) { document.getElementById('explore-results').innerHTML = resultMarkup || '<p class="empty">No results found.</p>'; renderExploreTrending(tweets); } else if (resultMarkup) { document.getElementById('explore-results').insertAdjacentHTML('beforeend', resultMarkup); } updateExploreLoadMore(); } catch (error) { document.getElementById('explore-results').innerHTML = `<p class="empty">${escapeHtml(error.message)}<br><button class="retry-btn" data-retry="explore">Retry</button></p>`; } finally { exploreLoading = false; button.disabled = false; } }
+async function loadUnreadNotificationCount() {
+  try {
+    const result = await apiRequest('/users/me/notifications/unread-count');
+    const badge = document.getElementById('notif-nav-badge') || document.querySelector('[data-view="notifications"] .nav-badge');
+    if (!badge) return;
+    badge.textContent = result.unreadCount > 99 ? '99+' : result.unreadCount || '';
+    badge.classList.toggle('hidden', !result.unreadCount);
+  } catch (error) {
+    showToast(error.message);
+  }
+}
+// =====================================================================
+// Explore — per-tab loaders (For You / Trending / People / Posts)
+// =====================================================================
+let exploreCategory = 'all'; // tracks active tab
+
+async function renderExploreByCategory(cat) {
+  exploreCategory = cat || document.getElementById('explore-results').dataset.category || 'all';
+  const q = exploreQuery;
+  const resultsEl = document.getElementById('explore-results');
+  const trendingEl = document.getElementById('explore-trending');
+  const loadMoreBtn = document.getElementById('explore-load-more-btn');
+  resultsEl.innerHTML = '<p class="loading">Loading...</p>';
+  trendingEl.innerHTML = '';
+  loadMoreBtn.classList.add('hidden');
+
+  try {
+    if (exploreCategory === 'trending') {
+      // --- TRENDING: static curated topics + top-engagement posts ---
+      const TRENDING_TOPICS = [
+        { tag: '#JavaScript', cat: 'Technology', count: '124K posts' },
+        { tag: '#AINews',     cat: 'Technology', count: '98.3K posts' },
+        { tag: '#WorldCup',   cat: 'Sports',     count: '87.1K posts' },
+        { tag: '#ClimateNow', cat: 'Environment',count: '74.6K posts' },
+        { tag: '#GameDev',    cat: 'Gaming',     count: '61.2K posts' },
+        { tag: '#OpenSource', cat: 'Technology', count: '55.8K posts' },
+        { tag: '#BreakingNews', cat: 'News',     count: '49.4K posts' },
+        { tag: '#HealthTech', cat: 'Health',     count: '38.9K posts' },
+        { tag: '#StartupLife',cat: 'Business',   count: '32.5K posts' },
+        { tag: '#MusicMonday',cat: 'Entertainment', count: '28.1K posts' },
+      ].filter(t => !q || t.tag.toLowerCase().includes(q.toLowerCase()) || t.cat.toLowerCase().includes(q.toLowerCase()));
+
+      trendingEl.innerHTML = `<div class="widget-heading"><span class="eyebrow">TRENDING NOW</span><h3>What's happening</h3></div>`;
+      resultsEl.innerHTML = TRENDING_TOPICS.length
+        ? TRENDING_TOPICS.map(t => `
+          <div class="explore-card explore-trend-row" data-trend-tag="${escapeHtml(t.tag)}">
+            <small>${escapeHtml(t.cat)} · Trending</small>
+            <strong>${escapeHtml(t.tag)}</strong>
+            <span>${escapeHtml(t.count)}</span>
+          </div>`).join('')
+        : '<p class="empty">No trending topics match your search.</p>';
+
+    } else if (exploreCategory === 'people') {
+      // --- PEOPLE: all users with follow button ---
+      const userResponse = await apiRequest(`/users?page=1&limit=20&q=${encodeURIComponent(q)}`);
+      const users = userResponse.users || userResponse;
+      const current = getCurrentUser();
+      exploreHasMore = (userResponse.pagination || {}).hasMore || false;
+      resultsEl.innerHTML = users.length
+        ? users.filter(u => u.id !== current.id).map(user => `
+          <div class="explore-card explore-user explore-people-card">
+            <div class="explore-people-row">
+              <div class="avatar explore-avatar">${avatarLetter(user.name)}</div>
+              <div class="explore-people-info">
+                <button class="profile-link" data-profile-username="${escapeHtml(user.username)}">
+                  <strong>${escapeHtml(user.name)}</strong>
+                  <span class="explore-handle">@${escapeHtml(user.username.replace(/^@/, ''))}</span>
+                </button>
+                <span class="explore-meta">${user.followerCount || 0} followers · ${user.followingCount || 0} following</span>
+                ${user.bio ? `<p class="explore-bio">${escapeHtml(user.bio)}</p>` : ''}
+              </div>
+              <button class="follow-btn ${user.isFollowing ? 'following' : ''}" data-username="${escapeHtml(user.username)}">${user.isFollowing ? 'Following' : 'Follow'}</button>
+            </div>
+          </div>`).join('')
+        : '<p class="empty">No people found.</p>';
+      updateExploreLoadMore();
+
+    } else if (exploreCategory === 'posts') {
+      // --- POSTS: tweet cards with like/reply counts ---
+      const tweetResponse = await apiRequest(`/tweets?page=1&limit=20&q=${encodeURIComponent(q)}`);
+      const tweets = tweetResponse.tweets || [];
+      exploreHasMore = (tweetResponse.pagination || {}).hasMore || false;
+      resultsEl.innerHTML = tweets.length
+        ? tweets.map(tweet => `
+          <div class="explore-card explore-post explore-post-card">
+            <div class="explore-post-header">
+              <div class="avatar explore-avatar">${avatarLetter(tweet.author.name)}</div>
+              <div>
+                <button class="profile-link" data-profile-username="${escapeHtml(tweet.author.username)}">
+                  <strong>${escapeHtml(tweet.author.name)}</strong>
+                  <span class="explore-handle">@${escapeHtml(tweet.author.username.replace(/^@/, ''))}</span>
+                </button>
+                <small class="explore-meta">${timeAgo(tweet.createdAt)}</small>
+              </div>
+            </div>
+            <p class="explore-post-body">${escapeHtml(tweet.content)}</p>
+            <div class="explore-post-stats">
+              <span>♥ ${tweet.likeCount}</span>
+              <span>↩ ${tweet.replyCount || 0}</span>
+              <span>↻ ${tweet.repostCount || 0}</span>
+            </div>
+          </div>`).join('')
+        : '<p class="empty">No posts found.</p>';
+      updateExploreLoadMore();
+
+    } else {
+      // --- FOR YOU (all): mixed users + posts ---
+      const [tweetResponse, userResponse] = await Promise.all([
+        apiRequest(`/tweets?page=1&limit=10&q=${encodeURIComponent(q)}`),
+        apiRequest(`/users?page=1&limit=6&q=${encodeURIComponent(q)}`),
+      ]);
+      const tweets = tweetResponse.tweets || [];
+      const users  = (userResponse.users || userResponse) || [];
+      const current = getCurrentUser();
+      exploreHasMore = (tweetResponse.pagination || {}).hasMore || (userResponse.pagination || {}).hasMore || false;
+
+      if (q && typeof recordHistory === 'function') recordHistory('search', q, q, 'Explore search');
+
+      const peopleSection = users.filter(u => u.id !== current.id).length
+        ? `<div class="explore-section-label">People</div>` +
+          users.filter(u => u.id !== current.id).slice(0, 4).map(user => `
+          <div class="explore-card explore-user explore-people-card">
+            <div class="explore-people-row">
+              <div class="avatar explore-avatar">${avatarLetter(user.name)}</div>
+              <div class="explore-people-info">
+                <button class="profile-link" data-profile-username="${escapeHtml(user.username)}">
+                  <strong>${escapeHtml(user.name)}</strong>
+                  <span class="explore-handle">@${escapeHtml(user.username.replace(/^@/, ''))}</span>
+                </button>
+                <span class="explore-meta">${user.followerCount || 0} followers</span>
+              </div>
+              <button class="follow-btn ${user.isFollowing ? 'following' : ''}" data-username="${escapeHtml(user.username)}">${user.isFollowing ? 'Following' : 'Follow'}</button>
+            </div>
+          </div>`).join('')
+        : '';
+
+      const postsSection = tweets.length
+        ? `<div class="explore-section-label">Posts</div>` +
+          tweets.map(tweet => `
+          <div class="explore-card explore-post explore-post-card">
+            <div class="explore-post-header">
+              <div class="avatar explore-avatar">${avatarLetter(tweet.author.name)}</div>
+              <div>
+                <button class="profile-link" data-profile-username="${escapeHtml(tweet.author.username)}">
+                  <strong>${escapeHtml(tweet.author.name)}</strong>
+                  <span class="explore-handle">@${escapeHtml(tweet.author.username.replace(/^@/, ''))}</span>
+                </button>
+                <small class="explore-meta">${timeAgo(tweet.createdAt)}</small>
+              </div>
+            </div>
+            <p class="explore-post-body">${escapeHtml(tweet.content)}</p>
+            <div class="explore-post-stats">
+              <span>♥ ${tweet.likeCount}</span>
+              <span>↩ ${tweet.replyCount || 0}</span>
+              <span>↻ ${tweet.repostCount || 0}</span>
+            </div>
+          </div>`).join('')
+        : '';
+
+      renderExploreTrending(tweets);
+      resultsEl.innerHTML = (peopleSection + postsSection) || '<p class="empty">No results found. Try searching above.</p>';
+      updateExploreLoadMore();
+    }
+  } catch (error) {
+    resultsEl.innerHTML = `<p class="empty">${escapeHtml(error.message)}<br><button class="retry-btn" data-retry="explore">Retry</button></p>`;
+  }
+}
+
+async function searchExplore(query = '', append = false) {
+  if (exploreLoading) return;
+  exploreQuery = append ? exploreQuery : query.trim();
+  if (!append) {
+    explorePage = 1;
+    renderExploreByCategory(exploreCategory);
+    return;
+  }
+  // append=true: load more for current tab (people/posts only)
+  if (exploreLoading) return;
+  exploreLoading = true;
+  const button = document.getElementById('explore-load-more-btn');
+  button.disabled = true;
+  try {
+    explorePage++;
+    const tweetResponse = await apiRequest(`/tweets?page=${explorePage}&limit=10&q=${encodeURIComponent(exploreQuery)}`);
+    const tweets = tweetResponse.tweets || [];
+    exploreHasMore = (tweetResponse.pagination || {}).hasMore || false;
+    const current = getCurrentUser();
+    const markup = tweets.map(tweet => `
+      <div class="explore-card explore-post explore-post-card">
+        <div class="explore-post-header">
+          <div class="avatar explore-avatar">${avatarLetter(tweet.author.name)}</div>
+          <div>
+            <button class="profile-link" data-profile-username="${escapeHtml(tweet.author.username)}">
+              <strong>${escapeHtml(tweet.author.name)}</strong>
+              <span class="explore-handle">@${escapeHtml(tweet.author.username.replace(/^@/, ''))}</span>
+            </button>
+            <small class="explore-meta">${timeAgo(tweet.createdAt)}</small>
+          </div>
+        </div>
+        <p class="explore-post-body">${escapeHtml(tweet.content)}</p>
+        <div class="explore-post-stats">
+          <span>♥ ${tweet.likeCount}</span>
+          <span>↩ ${tweet.replyCount || 0}</span>
+          <span>↻ ${tweet.repostCount || 0}</span>
+        </div>
+      </div>`).join('');
+    if (markup) document.getElementById('explore-results').insertAdjacentHTML('beforeend', markup);
+    updateExploreLoadMore();
+  } catch (error) {
+    showToast(error.message);
+  } finally {
+    exploreLoading = false;
+    button.disabled = false;
+  }
+}
+
 function updateExploreLoadMore() { const button = document.getElementById('explore-load-more-btn'); button.classList.toggle('hidden', !exploreHasMore); button.textContent = 'Load more'; }
 function renderExploreTrending(tweets) { const trends = [...tweets].sort((a, b) => (b.likeCount + (b.repostCount || 0)) - (a.likeCount + (a.repostCount || 0))).slice(0, 3); document.getElementById('explore-trending').innerHTML = trends.length ? `<div class="widget-heading"><span class="eyebrow">FROM THE COMMUNITY</span><h3>Trending posts</h3></div>${trends.map((tweet) => `<div class="trend"><small>@${escapeHtml(tweet.author.username.replace(/^@/, ''))}</small><strong>${escapeHtml(tweet.content)}</strong><span>${tweet.likeCount} likes · ${tweet.repostCount || 0} reposts</span></div>`).join('')}` : ''; }
-function renderExplore() { searchExplore(document.getElementById('explore-search').value || ''); }
+function renderExplore() { exploreCategory = document.getElementById('explore-results').dataset.category || exploreCategory || 'all'; renderExploreByCategory(exploreCategory); }
 
 async function toggleFollow(button) {
   const username = button.dataset.username;

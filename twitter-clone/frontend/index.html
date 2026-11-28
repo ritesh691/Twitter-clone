@@ -13,11 +13,11 @@
         const raw = localStorage.getItem('twittr_display_settings');
         if (raw) {
           const cfg = JSON.parse(raw);
-          if (cfg.theme) document.documentElement.setAttribute('data-theme', cfg.theme);
+          if (cfg.theme) document.documentElement.setAttribute('daa-theme', cfg.theme);
           if (cfg.fontSize) document.documentElement.setAttribute('data-font-size', cfg.fontSize);
           if (cfg.accent) document.documentElement.setAttribute('data-accent', cfg.accent);
         }
-      } catch (e) {}
+      } catch (e) { }
     })();
   </script>
 </head>
@@ -68,9 +68,11 @@
         <label for="forgot-username">Username or email</label>
         <input type="text" id="forgot-username" placeholder="Your username or email" autocomplete="username" />
         <label for="forgot-new-password">New password</label>
-        <input type="password" id="forgot-new-password" placeholder="At least 6 characters" autocomplete="new-password" />
+        <input type="password" id="forgot-new-password" placeholder="At least 6 characters"
+          autocomplete="new-password" />
         <label for="forgot-confirm-password">Confirm new password</label>
-        <input type="password" id="forgot-confirm-password" placeholder="Repeat your new password" autocomplete="new-password" />
+        <input type="password" id="forgot-confirm-password" placeholder="Repeat your new password"
+          autocomplete="new-password" />
         <p class="error-msg" id="forgot-error" role="alert"></p>
         <p class="success-msg" id="forgot-success" role="status"></p>
         <button id="forgot-btn" class="btn-primary" type="submit">Reset password</button>
@@ -93,6 +95,14 @@
             aria-hidden="true">✉</span><span>Messages</span><b class="nav-badge hidden" id="dm-nav-badge"></b></a>
         <a href="#" class="nav-item" data-view="bookmarks"><span class="nav-icon"
             aria-hidden="true">▱</span><span>Bookmarks</span></a>
+        <a href="#" class="nav-item" data-view="lists"><span class="nav-icon"
+            aria-hidden="true">▤</span><span>Lists</span></a>
+        <a href="#" class="nav-item" data-view="communities"><span class="nav-icon"
+            aria-hidden="true">⌘</span><span>Communities</span></a>
+        <a href="#" class="nav-item" data-view="calls"><span class="nav-icon"
+            aria-hidden="true">✆</span><span>Calls</span></a>
+        <a href="#" class="nav-item" data-view="history"><span class="nav-icon"
+            aria-hidden="true">◷</span><span>History</span></a>
         <a href="#" class="nav-item" data-view="profile"><span class="nav-icon"
             aria-hidden="true">◎</span><span>Profile</span></a>
         <a href="#" class="nav-item" data-view="more"><span class="nav-icon"
@@ -127,8 +137,10 @@
             <div id="composer-media-preview" class="media-preview hidden"></div>
             <div class="composer-tools">
               <div class="tool-row" aria-label="Post tools">
-                <input type="file" id="composer-file-input" accept="video/mp4,video/webm,video/quicktime,video/*,image/*" hidden />
-                <button type="button" class="tool-button active-tool" id="add-media-btn" title="Add video or photo" aria-label="Add video or photo">🎥</button>
+                <input type="file" id="composer-file-input"
+                  accept="video/mp4,video/webm,video/quicktime,video/*,image/*" hidden />
+                <button type="button" class="tool-button active-tool" id="add-media-btn" title="Add video or photo"
+                  aria-label="Add video or photo">🎥</button>
                 <button type="button" class="tool-button" title="Add GIF" aria-label="Add GIF">GIF</button>
                 <button type="button" class="tool-button" title="Add poll" aria-label="Add poll">▤</button>
                 <button type="button" class="tool-button" title="Add emoji" aria-label="Add emoji">☺</button>
@@ -177,18 +189,29 @@
               <div class="dm-header-title">
                 <h2>Messages</h2>
               </div>
-              <button type="button" class="dm-icon-btn dm-open-compose-btn" id="dm-new-btn" title="New message" aria-label="New message">
-                <svg viewBox="0 0 24 24" aria-hidden="true" class="dm-icon"><path d="M2.25 6.75C2.25 5.50736 3.25736 4.5 4.5 4.5H19.5C20.7426 4.5 21.75 5.50736 21.75 6.75V17.25C21.75 18.4926 20.7426 19.5 19.5 19.5H4.5C3.25736 19.5 2.25 18.4926 2.25 17.25V6.75ZM4.5 6C4.08579 6 3.75 6.33579 3.75 6.75V7.47285L11.5361 12.6636C11.819 12.8522 12.181 12.8522 12.4639 12.6636L20.25 7.47285V6.75C20.25 6.33579 19.9142 6 19.5 6H4.5ZM20.25 9.27715L13.2982 13.9117C12.5152 14.4337 11.4848 14.4337 10.7018 13.9117L3.75 9.27715V17.25C3.75 17.6642 4.08579 18 4.5 18H19.5C19.9142 18 20.25 17.6642 20.25 17.25V9.27715Z"></path></svg>
+              <button type="button" class="dm-icon-btn dm-open-compose-btn" id="dm-new-btn" title="New message"
+                aria-label="New message">
+                <svg viewBox="0 0 24 24" aria-hidden="true" class="dm-icon">
+                  <path
+                    d="M2.25 6.75C2.25 5.50736 3.25736 4.5 4.5 4.5H19.5C20.7426 4.5 21.75 5.50736 21.75 6.75V17.25C21.75 18.4926 20.7426 19.5 19.5 19.5H4.5C3.25736 19.5 2.25 18.4926 2.25 17.25V6.75ZM4.5 6C4.08579 6 3.75 6.33579 3.75 6.75V7.47285L11.5361 12.6636C11.819 12.8522 12.181 12.8522 12.4639 12.6636L20.25 7.47285V6.75C20.25 6.33579 19.9142 6 19.5 6H4.5ZM20.25 9.27715L13.2982 13.9117C12.5152 14.4337 11.4848 14.4337 10.7018 13.9117L3.75 9.27715V17.25C3.75 17.6642 4.08579 18 4.5 18H19.5C19.9142 18 20.25 17.6642 20.25 17.25V9.27715Z">
+                  </path>
+                </svg>
               </button>
             </div>
 
             <!-- Search Field -->
             <div class="dm-search-bar">
               <span class="dm-search-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" class="dm-icon-sm"><path d="M10.25 3.75a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM2.25 10.25a8 8 0 1 1 14.28 4.873l4.8 4.799a.75.75 0 1 1-1.06 1.06l-4.8-4.8A8 8 0 0 1 2.25 10.25Z"></path></svg>
+                <svg viewBox="0 0 24 24" class="dm-icon-sm">
+                  <path
+                    d="M10.25 3.75a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM2.25 10.25a8 8 0 1 1 14.28 4.873l4.8 4.799a.75.75 0 1 1-1.06 1.06l-4.8-4.8A8 8 0 0 1 2.25 10.25Z">
+                  </path>
+                </svg>
               </span>
-              <input type="text" id="dm-search-input" placeholder="Search Direct Messages" aria-label="Search Direct Messages" />
-              <button type="button" id="dm-search-clear" class="dm-search-clear hidden" aria-label="Clear search">×</button>
+              <input type="text" id="dm-search-input" placeholder="Search Direct Messages"
+                aria-label="Search Direct Messages" />
+              <button type="button" id="dm-search-clear" class="dm-search-clear hidden"
+                aria-label="Clear search">×</button>
             </div>
 
             <!-- Conversation List -->
@@ -204,9 +227,10 @@
             <!-- Empty State (when no conversation is active) -->
             <div class="dm-empty-view" id="dm-empty-view">
               <div class="dm-empty-content">
-                <h2>Select a conversation</h2>
-                <p>Choose a conversation from the list to read and reply to messages, or start a new conversation.</p>
-                <button type="button" class="btn-primary dm-empty-btn dm-open-compose-btn" id="dm-empty-new-btn">New message</button>
+                <h2>Select a message</h2>
+                <p>Choose from your existing conversations, start a new one, or just keep swimming.</p>
+                <button type="button" class="btn-primary dm-empty-btn dm-open-compose-btn" id="dm-empty-new-btn">New
+                  message</button>
               </div>
             </div>
             <!-- Backward-compatibility container for legacy references -->
@@ -216,37 +240,57 @@
             <div class="dm-active-chat hidden" id="dm-active-chat">
               <!-- Chat Header -->
               <header class="dm-chat-header">
-                <button type="button" class="dm-back-btn" id="dm-back-btn" title="Back to conversations" aria-label="Back to conversations">
-                  <svg viewBox="0 0 24 24" class="dm-icon"><path d="M7.414 13l5.043 5.04-1.414 1.42L3.586 12l7.457-7.46 1.414 1.42L7.414 11H21v2H7.414z"></path></svg>
+                <button type="button" class="dm-back-btn" id="dm-back-btn" title="Back to messages"
+                  aria-label="Back to messages">
+                  <svg viewBox="0 0 24 24" class="dm-icon">
+                    <path d="M7.414 13l5.043 5.04-1.414 1.42L3.586 12l7.457-7.46 1.414 1.42L7.414 11H21v2H7.414z">
+                    </path>
+                  </svg>
                 </button>
                 <div class="dm-header-user">
-                  <button type="button" class="dm-header-avatar avatar profile-link" id="dm-chat-user-avatar" data-profile-username="">U</button>
+                  <button type="button" class="dm-header-avatar avatar profile-link" id="dm-chat-user-avatar"
+                    data-profile-username="">U</button>
                   <div class="dm-header-meta">
                     <strong class="dm-chat-user-name" id="dm-chat-user-name">Name</strong>
                     <span class="dm-chat-user-handle muted" id="dm-chat-user-handle">@username</span>
                   </div>
                 </div>
                 <div class="dm-header-actions">
-                  <button type="button" class="dm-icon-btn profile-link" id="dm-view-profile-btn" data-profile-username="" title="View profile" aria-label="View profile">
-                    <svg viewBox="0 0 24 24" class="dm-icon-sm"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"></path></svg>
+                  <button type="button" class="dm-icon-btn" id="dm-audio-call-btn" title="Audio call"
+                    aria-label="Audio call">✆</button>
+                  <button type="button" class="dm-icon-btn" id="dm-video-call-btn" title="Video call"
+                    aria-label="Video call">🎥</button>
+                  <button type="button" class="dm-icon-btn profile-link" id="dm-view-profile-btn"
+                    data-profile-username="" title="View profile" aria-label="View profile">
+                    <svg viewBox="0 0 24 24" class="dm-icon-sm">
+                      <path
+                        d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z">
+                      </path>
+                    </svg>
                   </button>
                 </div>
               </header>
 
-              <!-- Messages Scrollable History -->
+
               <div class="dm-messages-container" id="dm-messages-container">
                 <div class="dm-chat-intro" id="dm-chat-intro"></div>
                 <div class="dm-messages-stream" id="dm-messages-stream"></div>
               </div>
 
-              <!-- Message Composer Footer -->
+
               <footer class="dm-composer-footer">
                 <form id="dm-composer-form" class="dm-composer-form" novalidate>
                   <div class="dm-composer-input-wrapper">
-                    <textarea id="dm-message-input" class="dm-message-input" rows="1" maxlength="1000" placeholder="Write your message..." aria-label="Write your message..."></textarea>
+                    <textarea id="dm-message-input" class="dm-message-input" rows="1" maxlength="1000"
+                      placeholder="Start a new message" aria-label="Start a new message"></textarea>
                   </div>
-                  <button type="submit" id="dm-send-btn" class="dm-send-btn" title="Send message (Enter)" aria-label="Send message" disabled>
-                    <svg viewBox="0 0 24 24" class="dm-send-icon" aria-hidden="true"><path d="M2.504 21.866l.526-2.108C3.74 16.918 5.018 15.68 6.64 14.94l10.14-4.63-10.14-4.63c-1.62-.74-2.9-1.978-3.61-4.818L2.504 2.134A1 1 0 0 1 3.86 1.01l18.497 9.248a1 1 0 0 1 0 1.784L3.86 21.29a1 1 0 0 1-1.356-.424z"></path></svg>
+                  <button type="submit" id="dm-send-btn" class="dm-send-btn" title="Send (Enter)"
+                    aria-label="Send message" disabled>
+                    <svg viewBox="0 0 24 24" class="dm-send-icon" aria-hidden="true">
+                      <path
+                        d="M2.504 21.866l.526-2.108C3.74 16.918 5.018 15.68 6.64 14.94l10.14-4.63-10.14-4.63c-1.62-.74-2.9-1.978-3.61-4.818L2.504 2.134A1 1 0 0 1 3.86 1.01l18.497 9.248a1 1 0 0 1 0 1.784L3.86 21.29a1 1 0 0 1-1.356-.424z">
+                      </path>
+                    </svg>
                   </button>
                 </form>
                 <div id="dm-composer-error" class="dm-composer-error hidden" role="alert"></div>
@@ -263,6 +307,137 @@
         </div>
         <div id="bookmark-list" class="tweet-list">
           <p class="loading">Loading bookmarks...</p>
+        </div>
+      </section>
+
+      <section id="lists-view" class="view-section hidden">
+        <div id="lists-overview-panel">
+          <div class="section-intro compact section-intro-row">
+            <div>
+              <span class="eyebrow">CURATED FEEDS</span>
+              <h1>Lists</h1>
+              <p>Organize accounts into custom timelines.</p>
+            </div>
+            <button type="button" id="open-create-list-btn" class="btn-primary">New List</button>
+          </div>
+          <div class="feature-group">
+            <h3 class="feature-subheading">Your Lists</h3>
+            <div id="my-lists-container" class="feature-card-list">
+              <p class="loading">Loading lists...</p>
+            </div>
+          </div>
+          <div class="feature-group">
+            <h3 class="feature-subheading">Discover new Lists</h3>
+            <div id="discover-lists-container" class="feature-card-list"></div>
+          </div>
+        </div>
+        <div id="list-detail-panel" class="hidden">
+          <div class="section-intro compact settings-header">
+            <button type="button" id="list-back-btn" class="back-link-btn">← <span>Lists</span></button>
+            <div class="settings-header-text">
+              <span class="eyebrow" id="list-detail-visibility">PUBLIC LIST</span>
+              <h1 id="list-detail-name">List</h1>
+              <p id="list-detail-desc" class="muted"></p>
+            </div>
+          </div>
+          <div id="list-detail-controls" class="feature-toolbar"></div>
+          <div id="list-member-manage" class="safety-action-bar hidden" style="padding: 0 1.25rem;">
+            <input type="text" id="list-add-member-input" placeholder="Add or remove member by @username"
+              aria-label="Member username" />
+            <button type="button" id="list-add-member-btn" class="btn-secondary">Add / Remove</button>
+          </div>
+          <div id="list-members-chips" class="chip-row"></div>
+          <div id="list-tweet-list" class="tweet-list"></div>
+        </div>
+      </section>
+
+      <section id="communities-view" class="view-section hidden">
+        <div id="communities-overview-panel">
+          <div class="section-intro compact section-intro-row">
+            <div>
+              <span class="eyebrow">GROUPS &amp; TOPICS</span>
+              <h1>Communities</h1>
+              <p>Connect with people who share your interests.</p>
+            </div>
+            <button type="button" id="open-create-community-btn" class="btn-primary">New Community</button>
+          </div>
+          <div class="search-box"><span aria-hidden="true">⌕</span><input id="community-search-input" type="search"
+              placeholder="Search communities" aria-label="Search communities" /></div>
+          <div class="feature-group">
+            <h3 class="feature-subheading">Your Communities</h3>
+            <div id="joined-communities-list" class="feature-card-list">
+              <p class="loading">Loading communities...</p>
+            </div>
+          </div>
+          <div class="feature-group">
+            <h3 class="feature-subheading">Discover Communities</h3>
+            <div id="discover-communities-list" class="feature-card-list"></div>
+          </div>
+        </div>
+        <div id="community-detail-panel" class="hidden">
+          <div class="section-intro compact settings-header">
+            <button type="button" id="community-back-btn" class="back-link-btn">← <span>Communities</span></button>
+            <div class="settings-header-text">
+              <span class="eyebrow" id="community-detail-topic">COMMUNITY</span>
+              <h1 id="community-detail-name">Community</h1>
+              <p id="community-detail-desc" class="muted"></p>
+            </div>
+          </div>
+          <div id="community-detail-controls" class="feature-toolbar"></div>
+          <form id="community-post-form" class="composer hidden">
+            <div class="avatar" id="community-composer-avatar">U</div>
+            <div class="composer-body">
+              <textarea id="community-post-input" maxlength="280" placeholder="Share something with this community..."
+                aria-label="Community post content"></textarea>
+              <div class="composer-tools">
+                <span class="muted" style="font-size: 0.78rem;">Visible in community feed</span>
+                <div class="composer-submit"><span id="community-char-count">280</span><button type="submit"
+                    id="community-post-btn" class="btn-primary" disabled>Post</button></div>
+              </div>
+            </div>
+          </form>
+          <div id="community-tweet-list" class="tweet-list"></div>
+        </div>
+      </section>
+
+      <section id="calls-view" class="view-section hidden">
+        <div class="section-intro compact section-intro-row">
+          <div>
+            <span class="eyebrow">AUDIO &amp; VIDEO</span>
+            <h1>Calls</h1>
+            <p>Start audio or video calls and review recent call logs.</p>
+          </div>
+          <button type="button" id="open-new-call-btn" class="btn-primary">New Call</button>
+        </div>
+        <div class="feed-tabs" role="tablist" aria-label="Calls filter">
+          <button type="button" class="tab active" data-call-filter="all">All</button>
+          <button type="button" class="tab" data-call-filter="audio">Audio</button>
+          <button type="button" class="tab" data-call-filter="video">Video</button>
+          <button type="button" class="tab" data-call-filter="missed">Missed</button>
+        </div>
+        <div id="calls-list" class="feature-card-list">
+          <p class="loading">Loading call history...</p>
+        </div>
+      </section>
+
+      <section id="history-view" class="view-section hidden">
+        <div class="section-intro compact section-intro-row">
+          <div>
+            <span class="eyebrow">YOUR ACTIVITY LOG</span>
+            <h1>History</h1>
+            <p>Recent profiles, searches, communities, and lists you visited.</p>
+          </div>
+          <button type="button" id="clear-history-btn" class="btn-secondary">Clear all</button>
+        </div>
+        <div class="feed-tabs" role="tablist" aria-label="History filter">
+          <button type="button" class="tab active" data-history-filter="all">All</button>
+          <button type="button" class="tab" data-history-filter="profile">Profiles</button>
+          <button type="button" class="tab" data-history-filter="search">Searches</button>
+          <button type="button" class="tab" data-history-filter="community">Communities</button>
+          <button type="button" class="tab" data-history-filter="list">Lists</button>
+        </div>
+        <div id="history-list" class="feature-card-list">
+          <p class="loading">Loading history...</p>
         </div>
       </section>
 
@@ -290,6 +465,31 @@
           <h1>More</h1>
         </div>
         <div class="settings-list">
+          <button type="button" data-view="profile">
+            <span>◎</span>
+            <div><strong>Profile</strong><small>View and edit your public profile</small></div>
+            <b>›</b>
+          </button>
+          <button type="button" data-view="lists">
+            <span>▤</span>
+            <div><strong>Lists</strong><small>Curated timelines and account lists</small></div>
+            <b>›</b>
+          </button>
+          <button type="button" data-view="communities">
+            <span>⌘</span>
+            <div><strong>Communities</strong><small>Discover groups and join topic discussions</small></div>
+            <b>›</b>
+          </button>
+          <button type="button" data-view="calls">
+            <span>✆</span>
+            <div><strong>Calls</strong><small>Audio &amp; video call history and dialer</small></div>
+            <b>›</b>
+          </button>
+          <button type="button" data-view="history">
+            <span>◷</span>
+            <div><strong>History</strong><small>Recently viewed profiles, searches, and pages</small></div>
+            <b>›</b>
+          </button>
           <button id="more-display-btn" type="button" aria-haspopup="dialog">
             <span>◐</span>
             <div><strong>Display</strong><small>Customize how Twittr looks</small></div>
@@ -327,7 +527,8 @@
             <div class="setting-row">
               <div class="setting-copy">
                 <label for="setting-protect-posts"><strong>Protect your posts</strong></label>
-                <small>When enabled, only people who follow you can see your posts and profile activity. Your posts will not appear in the public feed for non-followers.</small>
+                <small>When enabled, only people who follow you can see your posts and profile activity. Your posts will
+                  not appear in the public feed for non-followers.</small>
               </div>
               <label class="toggle-switch">
                 <input type="checkbox" id="setting-protect-posts" name="isPrivate" />
@@ -390,15 +591,19 @@
 
           <div class="settings-group">
             <h3>Safety: Mute and Block</h3>
-            <p class="muted" style="margin: 0 0 0.8rem; font-size: 0.82rem;">Manage accounts you have restricted from viewing or interacting with you.</p>
+            <p class="muted" style="margin: 0 0 0.8rem; font-size: 0.82rem;">Manage accounts you have restricted from
+              viewing or interacting with you.</p>
             <div class="subtabs">
-              <button type="button" class="subtab active" data-safety-tab="blocked">Blocked accounts (<span id="blocked-count">0</span>)</button>
-              <button type="button" class="subtab" data-safety-tab="muted">Muted accounts (<span id="muted-count">0</span>)</button>
+              <button type="button" class="subtab active" data-safety-tab="blocked">Blocked accounts (<span
+                  id="blocked-count">0</span>)</button>
+              <button type="button" class="subtab" data-safety-tab="muted">Muted accounts (<span
+                  id="muted-count">0</span>)</button>
             </div>
 
             <div id="safety-blocked-panel" class="safety-panel">
               <div class="safety-action-bar">
-                <input type="text" id="block-user-input" placeholder="Enter username to block (e.g. alexbuilds)" aria-label="Username to block" />
+                <input type="text" id="block-user-input" placeholder="Enter username to block (e.g. alexbuilds)"
+                  aria-label="Username to block" />
                 <button type="button" id="block-user-btn" class="btn-secondary">Block</button>
               </div>
               <div id="blocked-users-list" class="safety-user-list">
@@ -408,7 +613,8 @@
 
             <div id="safety-muted-panel" class="safety-panel hidden">
               <div class="safety-action-bar">
-                <input type="text" id="mute-user-input" placeholder="Enter username to mute (e.g. mayacreates)" aria-label="Username to mute" />
+                <input type="text" id="mute-user-input" placeholder="Enter username to mute (e.g. mayacreates)"
+                  aria-label="Username to mute" />
                 <button type="button" id="mute-user-btn" class="btn-secondary">Mute</button>
               </div>
               <div id="muted-users-list" class="safety-user-list">
@@ -440,7 +646,8 @@
         <div class="help-container">
           <div class="help-search-box">
             <span aria-hidden="true">⌕</span>
-            <input id="help-search-input" type="search" placeholder="Search guides, questions, troubleshooting..." aria-label="Search help center" />
+            <input id="help-search-input" type="search" placeholder="Search guides, questions, troubleshooting..."
+              aria-label="Search help center" />
           </div>
 
           <div class="help-categories" role="tablist" aria-label="Help categories">
@@ -459,9 +666,11 @@
             <p class="muted">Send an inquiry to Twittr support and we will get back to you.</p>
             <form id="help-contact-form" class="help-contact-form">
               <input type="text" id="help-ticket-subject" placeholder="Subject or topic" required />
-              <textarea id="help-ticket-message" placeholder="Describe your question or issue in detail..." rows="3" required></textarea>
+              <textarea id="help-ticket-message" placeholder="Describe your question or issue in detail..." rows="3"
+                required></textarea>
               <button type="submit" id="help-ticket-submit" class="btn-primary">Submit request</button>
-              <p id="help-ticket-feedback" class="help-ticket-success hidden">✓ Your request has been received. Our team will review it shortly.</p>
+              <p id="help-ticket-feedback" class="help-ticket-success hidden">✓ Your request has been received. Our team
+                will review it shortly.</p>
             </form>
           </div>
         </div>
@@ -488,11 +697,13 @@
         </div>
         <div class="suggestion">
           <div class="avatar">A</div>
-          <div><strong>Alex Chen</strong><small>@alexbuilds</small></div><button class="follow-btn" data-username="alexbuilds">Follow</button>
+          <div><strong>Alex Chen</strong><small>@alexbuilds</small></div><button class="follow-btn"
+            data-username="alexbuilds">Follow</button>
         </div>
         <div class="suggestion">
           <div class="avatar coral">M</div>
-          <div><strong>Maya Singh</strong><small>@mayacreates</small></div><button class="follow-btn" data-username="mayacreates">Follow</button>
+          <div><strong>Maya Singh</strong><small>@mayacreates</small></div><button class="follow-btn"
+            data-username="mayacreates">Follow</button>
         </div><button class="show-more">Show more</button>
       </div>
       <footer>Terms of Service&nbsp;&nbsp; Privacy Policy&nbsp;&nbsp; Cookie Policy<br />© 2026 Twittr</footer>
@@ -504,7 +715,8 @@
       data-view="explore">⌕<span>Explore</span></a><a href="#" class="nav-item"
       data-view="notifications">♧<span>Alerts</span></a><a href="#" class="nav-item"
       data-view="messages">✉<span>Messages</span></a><a href="#" class="nav-item"
-      data-view="profile">◎<span>Profile</span></a></nav>
+      data-view="profile">◎<span>Profile</span></a><a href="#" class="nav-item"
+      data-view="more">•••<span>More</span></a></nav>
   <button id="mobile-compose-btn" class="mobile-compose-btn" aria-label="Create post">＋</button>
   <div id="compose-modal" class="modal-backdrop hidden">
     <form id="compose-modal-form" class="modal compose-modal" novalidate>
@@ -520,7 +732,8 @@
       <p id="compose-modal-error" class="error-msg" role="alert"></p>
       <div class="modal-tools-row">
         <input type="file" id="modal-file-input" accept="video/mp4,video/webm,video/quicktime,video/*,image/*" hidden />
-        <button type="button" class="tool-button active-tool" id="modal-add-media-btn" title="Add video or photo" aria-label="Add video or photo">🎥</button>
+        <button type="button" class="tool-button active-tool" id="modal-add-media-btn" title="Add video or photo"
+          aria-label="Add video or photo">🎥</button>
       </div>
       <div class="modal-actions"><span id="compose-modal-count">280</span><button id="compose-modal-submit"
           class="btn-primary" type="submit" disabled>Post</button></div>
@@ -576,16 +789,20 @@
   </div>
   <div id="display-modal" class="modal-backdrop hidden">
     <section class="modal display-modal" role="dialog" aria-modal="true" aria-labelledby="display-modal-title">
-      <button id="close-display-modal-btn" class="modal-close" type="button" aria-label="Close display settings">×</button>
+      <button id="close-display-modal-btn" class="modal-close" type="button"
+        aria-label="Close display settings">×</button>
       <div class="display-modal-header">
         <h2 id="display-modal-title">Customize your view</h2>
-        <p class="muted">Manage your font size, color, and background. These settings affect your view on this browser.</p>
+        <p class="muted">Manage your font size, color, and background. These settings affect your view on this browser.
+        </p>
       </div>
 
       <!-- Live Preview Tweet Card -->
       <div class="display-preview-card" aria-label="Display live preview">
         <div class="tweet-top">
-          <div class="avatar" style="background: linear-gradient(145deg, var(--accent), var(--accent-strong)); color: var(--accent-ink);">X</div>
+          <div class="avatar"
+            style="background: linear-gradient(145deg, var(--accent), var(--accent-strong)); color: var(--accent-ink);">
+            X</div>
           <div class="tweet-body">
             <div class="tweet-header">
               <strong class="tweet-name">Twittr</strong>
@@ -593,7 +810,8 @@
               <span class="tweet-time">· now</span>
             </div>
             <div class="tweet-content">
-              At the heart of Twittr are short messages — called posts — which may include photos, videos, links, and text.
+              At the heart of Twittr are short messages — called posts — which may include photos, videos, links, and
+              text.
             </div>
             <div class="tweet-actions">
               <span class="tweet-action">↩ <span>1.2K</span></span>
@@ -611,9 +829,12 @@
         <div class="font-size-picker">
           <span class="font-size-label small-label">Aa</span>
           <div class="font-size-track" role="radiogroup" aria-label="Font size">
-            <button type="button" class="font-size-step" data-size="small" role="radio" aria-checked="false" aria-label="Small font size" title="Small"></button>
-            <button type="button" class="font-size-step active" data-size="medium" role="radio" aria-checked="true" aria-label="Medium font size" title="Default"></button>
-            <button type="button" class="font-size-step" data-size="large" role="radio" aria-checked="false" aria-label="Large font size" title="Large"></button>
+            <button type="button" class="font-size-step" data-size="small" role="radio" aria-checked="false"
+              aria-label="Small font size" title="Small"></button>
+            <button type="button" class="font-size-step active" data-size="medium" role="radio" aria-checked="true"
+              aria-label="Medium font size" title="Default"></button>
+            <button type="button" class="font-size-step" data-size="large" role="radio" aria-checked="false"
+              aria-label="Large font size" title="Large"></button>
           </div>
           <span class="font-size-label large-label">Aa</span>
         </div>
@@ -623,16 +844,20 @@
       <div class="display-section">
         <span class="display-section-title">Color</span>
         <div class="color-picker" role="radiogroup" aria-label="Accent color">
-          <button type="button" class="color-swatch color-blue active" data-color="blue" role="radio" aria-checked="true" aria-label="Blue color" title="Blue">✓</button>
-          <button type="button" class="color-swatch color-yellow" data-color="yellow" role="radio" aria-checked="false" aria-label="Yellow color" title="Yellow">✓</button>
-          <button type="button" class="color-swatch color-pink" data-color="pink" role="radio" aria-checked="false" aria-label="Pink color" title="Pink">✓</button>
-          <button type="button" class="color-swatch color-purple" data-color="purple" role="radio" aria-checked="false" aria-label="Purple color" title="Purple">✓</button>
-          <button type="button" class="color-swatch color-orange" data-color="orange" role="radio" aria-checked="false" aria-label="Orange color" title="Orange">✓</button>
-          <button type="button" class="color-swatch color-green" data-color="green" role="radio" aria-checked="false" aria-label="Green color" title="Green">✓</button>
+          <button type="button" class="color-swatch color-blue active" data-color="blue" role="radio"
+            aria-checked="true" aria-label="Blue color" title="Blue">✓</button>
+          <button type="button" class="color-swatch color-yellow" data-color="yellow" role="radio" aria-checked="false"
+            aria-label="Yellow color" title="Yellow">✓</button>
+          <button type="button" class="color-swatch color-pink" data-color="pink" role="radio" aria-checked="false"
+            aria-label="Pink color" title="Pink">✓</button>
+          <button type="button" class="color-swatch color-purple" data-color="purple" role="radio" aria-checked="false"
+            aria-label="Purple color" title="Purple">✓</button>
+          <button type="button" class="color-swatch color-orange" data-color="orange" role="radio" aria-checked="false"
+            aria-label="Orange color" title="Orange">✓</button>
+          <button type="button" class="color-swatch color-green" data-color="green" role="radio" aria-checked="false"
+            aria-label="Green color" title="Green">✓</button>
         </div>
       </div>
-
-      <!-- Theme Background Options -->
       <div class="display-section">
         <span class="display-section-title">Background</span>
         <div class="theme-picker" role="radiogroup" aria-label="Background theme">
@@ -660,9 +885,8 @@
       </div>
     </section>
   </div>
-
-  <!-- New Direct Message Modal -->
-  <div id="dm-new-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="dm-new-modal-title">
+  <div id="dm-new-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true"
+    aria-labelledby="dm-new-modal-title">
     <div class="modal dm-new-modal-dialog">
       <header class="dm-modal-header">
         <button type="button" class="modal-close" id="dm-new-modal-close" aria-label="Close modal">×</button>
@@ -670,14 +894,90 @@
       </header>
       <div class="dm-modal-search">
         <span class="dm-search-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" class="dm-icon-sm"><path d="M10.25 3.75a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM2.25 10.25a8 8 0 1 1 14.28 4.873l4.8 4.799a.75.75 0 1 1-1.06 1.06l-4.8-4.8A8 8 0 0 1 2.25 10.25Z"></path></svg>
+          <svg viewBox="0 0 24 24" class="dm-icon-sm">
+            <path
+              d="M10.25 3.75a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM2.25 10.25a8 8 0 1 1 14.28 4.873l4.8 4.799a.75.75 0 1 1-1.06 1.06l-4.8-4.8A8 8 0 0 1 2.25 10.25Z">
+            </path>
+          </svg>
         </span>
-        <input type="text" id="dm-user-search-input" placeholder="Search people by name or @username" aria-label="Search people by name or @username" autocomplete="off" />
+        <input type="text" id="dm-user-search-input" placeholder="Search people" aria-label="Search people"
+          autocomplete="off" />
       </div>
       <div class="dm-modal-user-list" id="dm-user-search-results">
         <p class="empty">Type a name or username to find people.</p>
       </div>
     </div>
+  </div>
+  <div id="create-list-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true"
+    aria-labelledby="create-list-title">
+    <form id="create-list-form" class="modal" novalidate>
+      <button id="close-create-list-btn" class="modal-close" type="button" aria-label="Close modal">×</button>
+      <h2 id="create-list-title">Create a new List</h2>
+      <label for="list-name-input">Name</label>
+      <input id="list-name-input" type="text" maxlength="50" placeholder="e.g. Tech Builders" required />
+      <label for="list-desc-input">Description</label>
+      <textarea id="list-desc-input" maxlength="160" rows="3" placeholder="What is this list about?"></textarea>
+      <label class="checkbox-inline" style="display:flex;align-items:center;gap:0.5rem;margin-top:0.85rem;">
+        <input id="list-private-input" type="checkbox" style="width:auto;" />
+        <span>Make private</span>
+      </label>
+      <p id="create-list-error" class="error-msg" role="alert"></p>
+      <div class="modal-actions">
+        <button type="submit" id="submit-create-list-btn" class="btn-primary">Create</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="create-community-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true"
+    aria-labelledby="create-community-title">
+    <form id="create-community-form" class="modal" novalidate>
+      <button id="close-create-community-btn" class="modal-close" type="button" aria-label="Close modal">×</button>
+      <h2 id="create-community-title">Create a Community</h2>
+      <label for="community-name-input">Community name</label>
+      <input id="community-name-input" type="text" maxlength="60" placeholder="e.g. Indie Hackers" required />
+      <label for="community-topic-input">Topic</label>
+      <input id="community-topic-input" type="text" maxlength="30" placeholder="e.g. Technology, Design, Gaming" />
+      <label for="community-desc-input">Description</label>
+      <textarea id="community-desc-input" maxlength="200" rows="3" placeholder="Describe your community..."></textarea>
+      <p id="create-community-error" class="error-msg" role="alert"></p>
+      <div class="modal-actions">
+        <button type="submit" id="submit-create-community-btn" class="btn-primary">Create Community</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="new-call-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true"
+    aria-labelledby="new-call-title">
+    <div class="modal dm-new-modal-dialog">
+      <header class="dm-modal-header">
+        <button type="button" class="modal-close" id="close-new-call-btn" aria-label="Close modal">×</button>
+        <h2 id="new-call-title">Start a Call</h2>
+      </header>
+      <div class="dm-modal-search">
+        <span class="dm-search-icon" aria-hidden="true">⌕</span>
+        <input type="text" id="call-user-search-input" placeholder="Search people to call"
+          aria-label="Search people to call" autocomplete="off" />
+      </div>
+      <div class="dm-modal-user-list" id="call-user-search-results">
+        <p class="empty">Loading people...</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="active-call-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true"
+    aria-labelledby="active-call-name">
+    <section class="modal active-call-card">
+      <div class="active-call-badge" id="active-call-type-label">Audio Call</div>
+      <div class="avatar dm-intro-avatar" id="active-call-avatar">U</div>
+      <h2 id="active-call-name">User</h2>
+      <p class="muted" id="active-call-handle">@user</p>
+      <p class="active-call-timer" id="active-call-timer">Connecting…</p>
+      <div class="active-call-controls">
+        <button type="button" id="call-mute-btn" class="btn-secondary">Mute</button>
+        <button type="button" id="call-camera-btn" class="btn-secondary hidden">Camera On</button>
+        <button type="button" id="call-end-btn" class="btn-danger">End Call</button>
+      </div>
+    </section>
   </div>
 
   <div id="toast-region" class="toast-region" aria-live="polite"></div>
@@ -685,6 +985,7 @@
   <script src="js/auth.js"></script>
   <script src="js/feed.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/features.js"></script>
 </body>
 
 </html>

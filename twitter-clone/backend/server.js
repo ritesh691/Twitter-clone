@@ -1,6 +1,9 @@
+require('dotenv').config({ path: require('path').join(__dirname, '.env') });
+
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
+const connectDB = require('./utils/database');
 
 const authRoutes = require('./routes/auth');
 const tweetRoutes = require('./routes/tweets');
@@ -53,4 +56,13 @@ function startServer(port) {
   });
 }
 
-startServer(Number(PORT));
+// Connect to MongoDB Atlas, then start the Express server
+connectDB()
+  .then(() => {
+    startServer(Number(PORT));
+  })
+  .catch((error) => {
+    console.error('❌ Failed to start: MongoDB connection required.');
+    console.error('   Fix the issue above and restart the server.');
+    process.exit(1);
+  });

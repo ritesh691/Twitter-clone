@@ -27,12 +27,8 @@ services:
         sync: false
       - key: FRONTEND_URL
         sync: false
-      - key: CLOUDINARY_CLOUD_NAME
-        sync: false
-      - key: CLOUDINARY_API_KEY
-        sync: false
-      - key: CLOUDINARY_API_SECRET
-        sync: false
+      # Cloudinary is optional. Add its credentials in the Render dashboard
+      # when image and video uploads are enabled.
     # Health check — Render pings this to decide if the deploy succeeded
     healthCheckPath: /health
     # Auto-deploy on every push to the Twitter branch

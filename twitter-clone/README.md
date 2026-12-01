@@ -85,6 +85,6 @@ You'll need [Node.js](https://nodejs.org) (v18+ recommended) installed.
 
 ## Notes & next steps
 
-- The JWT secret is hardcoded as a fallback (`dev_secret_change_me`) — for anything beyond local testing, set a real `JWT_SECRET` environment variable.
+- Set `JWT_SECRET` in the environment; the backend does not provide a fallback and refuses to start without it.
 - There's no image/media upload, retweets, replies, or follower graph yet — the structure (separate routes, a clean data layer) makes it straightforward to add them.
 - Swapping the JSON file for a real database only requires changing `utils/db.js` and the route files that call `readDB`/`writeDB` — the frontend and API shape wouldn't need to change.

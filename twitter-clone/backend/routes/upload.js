@@ -13,8 +13,8 @@
  * Response (201):
  *   { url, mediaType, mimeType, size, publicId }
  *
- * Fallback: if Cloudinary is not yet configured (missing env vars in dev),
- * returns HTTP 503 with a clear explanation instead of crashing.
+ * If Cloudinary is not configured, returns HTTP 503 instead of crashing or
+ * storing uploads on the local filesystem.
  *
  * Security:
  *   - Credentials never leave the server (no SDK keys sent to frontend).
@@ -43,16 +43,15 @@ const ALLOWED_VIDEO_TYPES = new Set([
 ]);
 
 // ── POST /api/upload ───────────────────────────────────────────────────────────
-router.post('/', authMiddleware, async (req, res) => {
-  // 1. Cloudinary availability check
+router.post('/', (req, res, next) => {
   if (!isConfigured()) {
     return res.status(503).json({
-      error: 'Upload service not configured.',
-      details:
-        'Set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET ' +
-        'in backend/.env to enable uploads.',
+      error: 'Image uploads are temporarily unavailable.',
+      details: 'The image upload service is not configured. Please try again later.',
     });
   }
+  next();
+}, authMiddleware, async (req, res) => {
 
   // 2. Validate request body
   const { fileData, fileName } = req.body;

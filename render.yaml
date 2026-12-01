@@ -9,7 +9,7 @@ services:
   - type: web
     name: twitter-clone-backend
     runtime: node
-    # Root directory of the backend relative to the repo root
+    plan: free
     rootDir: twitter-clone/backend
     buildCommand: npm install
     startCommand: node server.js

@@ -4,7 +4,7 @@
  * Configures and exports the Cloudinary v2 SDK instance.
  * Credentials are read exclusively from environment variables — never hardcoded.
  *
- * Required env vars (set in backend/.env or Render dashboard):
+ * Optional env vars (set all three in backend/.env or the Render dashboard to enable uploads):
  *   CLOUDINARY_CLOUD_NAME
  *   CLOUDINARY_API_KEY
  *   CLOUDINARY_API_SECRET

@@ -1,0 +1,40 @@
+# render.yaml — Render deployment configuration
+# Place this file at the REPOSITORY ROOT so Render auto-detects it.
+# Docs: https://render.com/docs/blueprint-spec
+#
+# This deploys only the Express backend.
+# The frontend is deployed separately on Vercel.
+
+services:
+  - type: web
+    name: twitter-clone-backend
+    runtime: node
+    # Root directory of the backend relative to the repo root
+    rootDir: twitter-clone/backend
+    buildCommand: npm install
+    startCommand: node server.js
+    # Render sets PORT automatically; server.js reads process.env.PORT
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Set these in the Render dashboard (not here — never commit secrets):
+      #   MONGODB_URI   mongodb+srv://...
+      #   JWT_SECRET    <long random string>
+      #   FRONTEND_URL  https://your-app.vercel.app
+      - key: MONGODB_URI
+        sync: false         # Render will prompt for this value in the dashboard
+      - key: JWT_SECRET
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+    # Health check — Render pings this to decide if the deploy succeeded
+    healthCheckPath: /health
+    # Auto-deploy on every push to the Twitter branch
+    autoDeploy: true
+    branch: Twitter

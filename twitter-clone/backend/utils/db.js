@@ -1,72 +1,51 @@
-// A very small "database" that reads/writes a JSON file.
-// This keeps the project dependency-free and easy to inspect,
-// while behaving like a real data layer (readDB / writeDB).
+// utils/db.js — Mongoose-based data helpers.
+// readDB / writeDB are kept as no-ops so any old code that still imports them
+// won't crash during the transition; routes should use Mongoose models directly.
 
-const fs = require('fs');
-const path = require('path');
+const User  = require('../models/User');
+const Tweet = require('../models/Tweet');
 
-const DB_PATH = path.join(__dirname, '../data/db.json');
+function readDB()  { return {}; }   // no-op — routes use Mongoose directly
+function writeDB() { return; }      // no-op
 
-function readDB() {
-  const raw = fs.readFileSync(DB_PATH, 'utf-8');
-  const db = JSON.parse(raw);
-  db.users = Array.isArray(db.users) ? db.users : [];
-  db.tweets = Array.isArray(db.tweets) ? db.tweets : [];
-  db.notifications = Array.isArray(db.notifications) ? db.notifications : [];
-  db.messages = Array.isArray(db.messages) ? db.messages : [];
-  db.lists = Array.isArray(db.lists) ? db.lists : [];
-  db.communities = Array.isArray(db.communities) ? db.communities : [];
-  db.calls = Array.isArray(db.calls) ? db.calls : [];
-  db.history = Array.isArray(db.history) ? db.history : [];
-  db.users.forEach((user) => {
-    user.followers = Array.isArray(user.followers) ? user.followers : [];
-    user.following = Array.isArray(user.following) ? user.following : [];
-    user.bookmarks = Array.isArray(user.bookmarks) ? user.bookmarks : [];
-    user.isPrivate = Boolean(user.isPrivate);
-    user.discoverable = user.discoverable !== false;
-    user.allowDirectMessages = user.allowDirectMessages !== false;
-    user.emailNotifications = user.emailNotifications !== false;
-    user.qualityFilter = Boolean(user.qualityFilter);
-    user.blockedUsers = Array.isArray(user.blockedUsers) ? user.blockedUsers : [];
-    user.mutedUsers = Array.isArray(user.mutedUsers) ? user.mutedUsers : [];
-  });
-  db.tweets.forEach((tweet) => {
-    tweet.likes = Array.isArray(tweet.likes) ? [...new Set(tweet.likes)] : [];
-    tweet.reposts = Array.isArray(tweet.reposts) ? [...new Set(tweet.reposts)] : [];
-    tweet.replies = Array.isArray(tweet.replies) ? tweet.replies : [];
-    tweet.quoteTweetId = typeof tweet.quoteTweetId === 'string' ? tweet.quoteTweetId : null;
-  });
-  return db;
-}
+/**
+ * enrichTweet — attaches author info, counts, and quoted-tweet info to a
+ * raw Mongoose tweet document (or plain object with _id).
+ * Works synchronously when authorMap / tweetMap are pre-fetched.
+ *
+ * @param {Object} tweet     - raw tweet (Mongoose lean doc)
+ * @param {Map}    authorMap - Map<userId, {id,username,name}>
+ * @param {Map}    [tweetMap]- Map<tweetId, tweet> for quote lookups (optional)
+ * @returns {Object}
+ */
+function enrichTweet(tweet, authorMap, tweetMap) {
+  const id = String(tweet._id);
+  const author = authorMap ? authorMap.get(tweet.authorId) : null;
+  const quotedRaw  = tweetMap && tweet.quoteTweetId ? tweetMap.get(tweet.quoteTweetId) : null;
+  const quotedAuthor = quotedRaw && authorMap ? authorMap.get(quotedRaw.authorId) : null;
 
-function writeDB(data) {
-  fs.writeFileSync(DB_PATH, JSON.stringify(data, null, 2));
-}
-
-function enrichTweet(tweet, db) {
-  const author = db.users.find((u) => u.id === tweet.authorId);
-  const quotedTweet = tweet.quoteTweetId ? db.tweets.find((item) => item.id === tweet.quoteTweetId) : null;
-  const quotedAuthor = quotedTweet ? db.users.find((user) => user.id === quotedTweet.authorId) : null;
   return {
-    id: tweet.id,
-    content: tweet.content,
-    mediaUrl: tweet.mediaUrl || null,
-    mediaType: tweet.mediaType || null,
-    createdAt: tweet.createdAt,
-    likeCount: (tweet.likes || []).length,
-    likes: tweet.likes || [],
-    repostCount: (tweet.reposts || []).length,
-    reposts: tweet.reposts || [],
-    replyCount: (tweet.replies || []).length,
-    communityId: tweet.communityId || null,
+    id,
+    content:      tweet.content || '',
+    mediaUrl:     tweet.mediaUrl  || null,
+    mediaType:    tweet.mediaType || null,
+    createdAt:    tweet.createdAt,
+    likeCount:    (tweet.likes   || []).length,
+    likes:        tweet.likes    || [],
+    repostCount:  (tweet.reposts || []).length,
+    reposts:      tweet.reposts  || [],
+    replyCount:   (tweet.replies || []).length,
+    communityId:  tweet.communityId  || null,
     quoteTweetId: tweet.quoteTweetId || null,
-    quotedTweet: quotedTweet ? {
-      id: quotedTweet.id,
-      content: quotedTweet.content,
-      mediaUrl: quotedTweet.mediaUrl || null,
-      mediaType: quotedTweet.mediaType || null,
-      createdAt: quotedTweet.createdAt,
-      author: quotedAuthor ? { id: quotedAuthor.id, name: quotedAuthor.name, username: quotedAuthor.username } : { id: quotedTweet.authorId, name: 'Unknown User', username: 'unknown' },
+    quotedTweet: quotedRaw ? {
+      id:        String(quotedRaw._id),
+      content:   quotedRaw.content || '',
+      mediaUrl:  quotedRaw.mediaUrl  || null,
+      mediaType: quotedRaw.mediaType || null,
+      createdAt: quotedRaw.createdAt,
+      author: quotedAuthor
+        ? { id: quotedAuthor.id, name: quotedAuthor.name, username: quotedAuthor.username }
+        : { id: quotedRaw.authorId, name: 'Unknown User', username: 'unknown' },
     } : null,
     author: author
       ? { id: author.id, username: author.username, name: author.name }
@@ -74,4 +53,28 @@ function enrichTweet(tweet, db) {
   };
 }
 
-module.exports = { readDB, writeDB, enrichTweet };
+/**
+ * buildAuthorMap — given an array of lean tweet docs, fetches all required
+ * users from MongoDB and returns a Map<userId, {id,username,name}>.
+ */
+async function buildAuthorMap(tweets) {
+  const ids = [...new Set(tweets.map((t) => t.authorId))];
+  if (ids.length === 0) return new Map();
+  const users = await User.find({ _id: { $in: ids } }).select('_id username name').lean();
+  const map = new Map();
+  for (const u of users) map.set(String(u._id), { id: String(u._id), username: u.username, name: u.name });
+  return map;
+}
+
+/**
+ * buildTweetMap — returns a Map<tweetId, tweet> for a list of tweet ids.
+ */
+async function buildTweetMap(ids) {
+  if (!ids || ids.length === 0) return new Map();
+  const tweets = await Tweet.find({ _id: { $in: ids } }).lean();
+  const map = new Map();
+  for (const t of tweets) map.set(String(t._id), t);
+  return map;
+}
+
+module.exports = { readDB, writeDB, enrichTweet, buildAuthorMap, buildTweetMap };

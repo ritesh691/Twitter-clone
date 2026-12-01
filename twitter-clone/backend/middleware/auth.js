@@ -1,7 +1,12 @@
 const jwt = require('jsonwebtoken');
 
-// In a real app, put this in an environment variable (.env file).
-const SECRET = process.env.JWT_SECRET || 'dev_secret_change_me';
+// JWT secret MUST be set in .env as JWT_SECRET.
+// The application will refuse to start if this is missing (enforced in server.js).
+const SECRET = process.env.JWT_SECRET;
+if (!SECRET) {
+  console.error('❌ FATAL: JWT_SECRET is not set in environment variables. Set it in backend/.env');
+  process.exit(1);
+}
 
 function authMiddleware(req, res, next) {
   const authHeader = req.headers.authorization;

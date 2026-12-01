@@ -981,6 +981,20 @@
   </div>
 
   <div id="toast-region" class="toast-region" aria-live="polite"></div>
+  <!--
+    API_BASE_URL configuration
+    ─────────────────────────────────────────────────────────────────────────
+    LOCAL DEV  : Leave window.API_BASE_URL undefined (uses same-origin /api).
+    PRODUCTION : Set window.API_BASE_URL to your Render backend URL so the
+                 Vercel-hosted frontend can reach the backend.
+
+    To configure for production, change the line below to:
+      window.API_BASE_URL = 'https://twitter-clone-backend.onrender.com';
+    ─────────────────────────────────────────────────────────────────────────
+  -->
+  <script>
+    // window.API_BASE_URL = 'https://twitter-clone-backend.onrender.com';
+  </script>
   <script src="js/api.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/feed.js"></script>

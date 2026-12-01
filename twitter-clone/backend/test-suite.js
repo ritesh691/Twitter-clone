@@ -208,7 +208,8 @@ async function run() {
   // 4c. Unread count — route is /messages/unread-count
   if (token) {
     const r = await req('GET', '/messages/unread-count', null, token);
-    if (r.status === 200 && typeof r.body?.count === 'number') ok(`GET /messages/unread-count → count=${r.body.count}`);
+    const count = r.body?.count ?? r.body?.unreadCount;
+    if (r.status === 200 && typeof count === 'number') ok(`GET /messages/unread-count → count=${count}`);
     else ko('GET /messages/unread-count', `status=${r.status} body=${JSON.stringify(r.body)}`);
   }
 
@@ -264,12 +265,16 @@ async function run() {
     // Create a list
     const rCreate = await req('POST', '/lists', { name: 'Phase6 Test List', isPrivate: false }, token);
     if (rCreate.status === 201 || rCreate.status === 200) {
-      const listId = rCreate.body?._id;
-      ok(`POST /lists → created _id=${listId}`);
-      // Get lists
+      const listId = rCreate.body?._id || rCreate.body?.id;
+      ok(`POST /lists → created id=${listId}`);
+      // Get lists — returns { myLists: [...], discoverLists: [...] }
       const rGet = await req('GET', '/lists', null, token);
-      if (rGet.status === 200 && Array.isArray(rGet.body)) ok(`GET /lists → ${rGet.body.length} lists`);
-      else ko('GET /lists', `status=${rGet.status} body=${JSON.stringify(rGet.body)}`);
+      if (rGet.status === 200 && (Array.isArray(rGet.body?.myLists) || Array.isArray(rGet.body))) {
+        const myLists = rGet.body?.myLists || rGet.body;
+        ok(`GET /lists → ${myLists.length} my lists`);
+      } else {
+        ko('GET /lists', `status=${rGet.status} body=${JSON.stringify(rGet.body)?.slice(0,120)}`);
+      }
       // Delete test list
       if (listId) {
         const rDel = await req('DELETE', `/lists/${listId}`, {}, token);

@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#050505" />
-  <title>Twittr | Your world in real time</title>
+  <title>Twitter Clone | Your world in real time</title>
   <link rel="stylesheet" href="css/style.css" />
   <script>
     (function () {
@@ -19,6 +19,9 @@
         }
       } catch (e) { }
     })();
+  </script>
+  <script>
+    window.API_BASE_URL = 'https://twitter-clone-backend.onrender.com';
   </script>
 </head>
 
@@ -986,7 +989,7 @@
     ─────────────────────────────────────────────────────────────────────────
     LOCAL DEV  : Leave window.API_BASE_URL undefined (uses same-origin /api).
     PRODUCTION : Set window.API_BASE_URL to your Render backend URL so the
-                 Vercel-hosted frontend can reach the backend.
+                Vercel-hosted frontend can reach the backend.
 
     To configure for production, change the line below to:
       window.API_BASE_URL = 'https://twitter-clone-backend.onrender.com';

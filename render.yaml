@@ -20,7 +20,7 @@ services:
       # Set these in the Render dashboard (not here — never commit secrets):
       #   MONGODB_URI   mongodb+srv://...
       #   JWT_SECRET    <long random string>
-      #   FRONTEND_URL  https://twitter-clone-weld-beta.vercel.app
+      #   FRONTEND_URL  https://your-app.vercel.app
       - key: MONGODB_URI
         sync: false         # Render will prompt for this value in the dashboard
       - key: JWT_SECRET

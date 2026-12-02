@@ -1,6 +1,6 @@
-// API_BASE_URL is the backend origin; local development uses the same origin.
+// API_BASE_URL is the full API root (including /api); local development uses the same origin.
 const API_BASE = window.API_BASE_URL
-  ? `${window.API_BASE_URL.replace(/\/+$/, '')}/api`
+  ? window.API_BASE_URL.replace(/\/+$/, '')
   : '/api';
 
 function getToken() {
@@ -40,14 +40,7 @@ async function apiRequest(path, options = {}) {
   let res;
   try {
     res = await fetch(`${API_BASE}${path}`, { ...options, headers });
-  } catch (error) {
-    console.error('[api network] Request failed', {
-      method: (options.method || 'GET').toUpperCase(),
-      path,
-      apiBase: API_BASE,
-      frontendOrigin: window.location.origin,
-      errorName: error instanceof Error ? error.name : 'UnknownError',
-    });
+  } catch {
     throw new Error('Unable to reach the server. Check the backend URL and CORS settings.');
   }
 
@@ -55,8 +48,6 @@ async function apiRequest(path, options = {}) {
 
   if (!res.ok) {
     if (res.status === 401 && token) clearToken();
-    const logError = res.status >= 500 ? console.error : console.warn;
-    logError(`[api ${res.status}] ${path}`);
     const serverMessage = data && (data.error || data.message);
     const message = data && data.details
       ? `${serverMessage || 'Request failed'}: ${data.details}`
@@ -65,6 +56,7 @@ async function apiRequest(path, options = {}) {
       ? `Request failed (${res.status} ${res.statusText}).`
       : `Request failed (HTTP ${res.status}).`;
     if (res.status >= 500) {
+      console.error(`[api ${res.status}] ${path}`);
       throw new Error(message || 'The server could not complete that request. Please try again.');
     }
     if (res.status === 401) throw new Error(message || 'Your username or password is incorrect.');

@@ -142,16 +142,16 @@ document.getElementById('register-form').addEventListener('submit', async (event
   if (errorEl.textContent) return;
   setAuthBusy(button, true, 'Create account');
   try {
-    await apiRequest('/auth/register', {
+    const data = await apiRequest('/auth/register', {
       method: 'POST',
       body: JSON.stringify({ name, username, email, password }),
     });
-    document.getElementById('register-form').classList.add('hidden');
-    document.getElementById('login-form').classList.remove('hidden');
-    document.getElementById('login-username').value = username;
-    document.getElementById('login-password').value = '';
-    showLoginMessage('Account created. Log in to continue.');
-    successEl.textContent = '';
+    if (!data.token || !data.user) {
+      throw new Error('Your account was created, but sign-in could not be completed. Please sign in.');
+    }
+    setToken(data.token);
+    setCurrentUser(data.user);
+    enterApp();
   } catch (error) {
     errorEl.textContent = error.message;
   } finally {

@@ -1,19 +1,7 @@
-// ─── API base URL ─────────────────────────────────────────────────────────────
-// Local development  → '/api'  (same-origin; Express serves both frontend and backend)
-// Production (Vercel + Render) → 'https://your-backend.onrender.com/api'
-//
-// To point the deployed frontend at the production backend, set
-//   window.API_BASE_URL = 'https://your-backend.onrender.com'
-// in a <script> tag in index.html BEFORE this file is loaded, e.g.:
-//
-//   <script>
-//     window.API_BASE_URL = 'https://twitter-clone-backend.onrender.com';
-//   </script>
-//   <script src="js/api.js"></script>
-//
-// For local development, leave window.API_BASE_URL undefined and '/api' is used.
-// ─────────────────────────────────────────────────────────────────────────────
-const API_BASE = (window.API_BASE_URL ? window.API_BASE_URL.replace(/\/$/, '') : '') + '/api';
+// API_BASE_URL is the full API root (including /api); local development uses the same origin.
+const API_BASE = window.API_BASE_URL
+  ? window.API_BASE_URL.replace(/\/+$/, '')
+  : '/api';
 
 function getToken() {
   return localStorage.getItem('token');
@@ -53,21 +41,27 @@ async function apiRequest(path, options = {}) {
   try {
     res = await fetch(`${API_BASE}${path}`, { ...options, headers });
   } catch {
-    throw new Error('Unable to reach the server. Make sure the backend is running.');
+    throw new Error('Unable to reach the server. Check the backend URL and CORS settings.');
   }
 
-  const data = await res.json().catch(() => ({}));
+  const data = await res.json().catch(() => null);
 
   if (!res.ok) {
     if (res.status === 401 && token) clearToken();
-    const message = data.details ? `${data.error || 'Request failed'}: ${data.details}` : data.error;
+    const serverMessage = data && (data.error || data.message);
+    const message = data && data.details
+      ? `${serverMessage || 'Request failed'}: ${data.details}`
+      : serverMessage;
+    const fallback = res.statusText
+      ? `Request failed (${res.status} ${res.statusText}).`
+      : `Request failed (HTTP ${res.status}).`;
     if (res.status >= 500) {
-      console.error(`[api ${res.status}] ${path}`, data);
-      throw new Error(`HTTP ${res.status}: ${message || 'The server could not complete that request. Please try again.'}`);
+      console.error(`[api ${res.status}] ${path}`);
+      throw new Error(message || 'The server could not complete that request. Please try again.');
     }
     if (res.status === 401) throw new Error(message || 'Your username or password is incorrect.');
     if (res.status === 409) throw new Error(message || 'That username is already taken.');
-    throw new Error(message || 'Please check your information and try again.');
+    throw new Error(message || fallback);
   }
-  return data;
+  return data || {};
 }

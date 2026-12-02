@@ -10,18 +10,40 @@ function normalizeUsername(value) {
   return String(value || '').trim().replace(/^@/, '').toLowerCase();
 }
 
-function sendAuthError(res, operation, error, context = {}) {
-  console.error(`[auth:${operation}]`, { ...context, error: error.stack || error.message });
-  const response = { error: 'Authentication request failed' };
-  if (process.env.NODE_ENV !== 'production') response.details = error.message;
-  return res.status(500).json(response);
+function escapeRegex(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function safeErrorMessage(error, sensitiveValues = []) {
+  let message = error && error.message ? String(error.message) : 'Unknown error';
+  const secrets = [...sensitiveValues, process.env.JWT_SECRET]
+    .filter((value) => typeof value === 'string' && value.length > 0)
+    .sort((a, b) => b.length - a.length);
+
+  for (const secret of secrets) {
+    message = message.split(secret).join('[REDACTED]');
+  }
+
+  return message
+    .replace(/mongodb(?:\+srv)?:\/\/[^\s"'<>]+/gi, '[REDACTED_MONGODB_URI]')
+    .replace(/([?&](?:password|passwd|pwd)=)[^&\s]+/gi, '$1[REDACTED]');
+}
+
+function sendAuthError(res, operation, error, sensitiveValues = []) {
+  console.error(`[auth:${operation}]`, {
+    name: error.name || 'Error',
+    code: error.code,
+    message: safeErrorMessage(error, sensitiveValues),
+  });
+  const message = operation === 'register'
+    ? 'Unable to create your account right now. Please try again later.'
+    : 'Authentication request failed';
+  return res.status(500).json({ error: message });
 }
 
 // POST /api/auth/register
 router.post('/register', async (req, res) => {
   const { username, password, name, email } = req.body;
-
-  console.log('[auth:register] request', { username, email, hasPassword: Boolean(password) });
 
   try {
     if (typeof username !== 'string' || typeof password !== 'string' || typeof name !== 'string' ||
@@ -46,7 +68,7 @@ router.post('/register', async (req, res) => {
     // Check duplicate username (case-insensitive)
     const existing = await User.findOne({
       $or: [
-        { username: { $regex: new RegExp(`^${normalizedUsername}$`, 'i') } },
+        { username: { $regex: new RegExp(`^${escapeRegex(normalizedUsername)}$`, 'i') } },
         { email: email.trim().toLowerCase() },
       ],
     }).lean();
@@ -81,7 +103,32 @@ router.post('/register', async (req, res) => {
       user: { id, username: newUser.username, name: newUser.name, email: newUser.email, bio: newUser.bio },
     });
   } catch (error) {
-    sendAuthError(res, 'register', error, { username, email });
+    if (error.code === 11000) {
+      const field = error.keyPattern && error.keyPattern.email
+        ? 'email'
+        : error.keyPattern && error.keyPattern.username
+          ? 'username'
+          : null;
+      console.warn('[auth:register] duplicate key rejected', { field });
+      return res.status(409).json({
+        error: field === 'email'
+          ? 'Email already registered'
+          : field === 'username'
+            ? 'Username already taken'
+            : 'An account with those details already exists',
+      });
+    }
+
+    if (error.name === 'ValidationError') {
+      const fields = Object.keys(error.errors || {});
+      console.warn('[auth:register] schema validation failed', { fields });
+      return res.status(400).json({
+        error: 'Registration data did not pass validation',
+        details: fields.join(', '),
+      });
+    }
+
+    sendAuthError(res, 'register', error, [username, email, name, password]);
   }
 });
 
@@ -98,7 +145,7 @@ router.post('/login', async (req, res) => {
 
     const user = await User.findOne({
       $or: [
-        { username: { $regex: new RegExp(`^${normalizedUsername}$`, 'i') } },
+        { username: { $regex: new RegExp(`^${escapeRegex(normalizedUsername)}$`, 'i') } },
         { email: identifier },
       ],
     }).lean();
@@ -120,7 +167,7 @@ router.post('/login', async (req, res) => {
       },
     });
   } catch (error) {
-    sendAuthError(res, 'login', error, { identifier });
+    sendAuthError(res, 'login', error, [identifier, password]);
   }
 });
 
@@ -138,7 +185,7 @@ router.post('/forgot-password', async (req, res) => {
 
     const user = await User.findOne({
       $or: [
-        { username: { $regex: new RegExp(`^${normalizedUsername}$`, 'i') } },
+        { username: { $regex: new RegExp(`^${escapeRegex(normalizedUsername)}$`, 'i') } },
         { email: identifier },
       ],
     });
@@ -150,7 +197,7 @@ router.post('/forgot-password', async (req, res) => {
 
     res.json({ success: true, message: 'Password reset successfully. You can now sign in with your new password.' });
   } catch (error) {
-    sendAuthError(res, 'forgot-password', error, { identifier });
+    sendAuthError(res, 'forgot-password', error, [identifier, newPassword]);
   }
 });
 

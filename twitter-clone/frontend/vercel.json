@@ -1,6 +1,5 @@
-
 {
-  "$schema": "https://openapi.vercel.sh/vercel.json",
+  
   "version": 2,
   "builds": [
     {
@@ -9,6 +8,10 @@
     }
   ],
   "routes": [
+    {
+      "src": "/css/(.*)",
+      "dest": "/css/$1"
+    },
     {
       "src": "/js/(.*)",
       "dest": "/js/$1"

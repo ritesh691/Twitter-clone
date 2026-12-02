@@ -21,26 +21,29 @@ const PORT      = process.env.PORT || 3000;
 const NODE_ENV  = process.env.NODE_ENV || 'development';
 const IS_PROD   = NODE_ENV === 'production';
 
-// FRONTEND_URL is required in production so CORS is properly restricted.
-// In development it defaults to localhost.
-const FRONTEND_URL = process.env.FRONTEND_URL || (IS_PROD ? null : `http://localhost:${PORT}`);
+const ALLOWED_FRONTEND_ORIGINS = new Set([
+  'http://localhost:3000',
+  'https://twitter-clone-weld-beta.vercel.app',
+]);
 
-if (IS_PROD && !FRONTEND_URL) {
-  console.error('❌ FATAL: FRONTEND_URL env var is required in production (e.g. https://your-app.vercel.app)');
-  process.exit(1);
+const configuredFrontendUrl = process.env.FRONTEND_URL;
+if (configuredFrontendUrl && !ALLOWED_FRONTEND_ORIGINS.has(configuredFrontendUrl)) {
+  console.warn('[cors] FRONTEND_URL is outside the allowlist and will not be used', {
+    configuredOrigin: configuredFrontendUrl,
+  });
 }
 
 // ── CORS ─────────────────────────────────────────────────────────────────────
-// In development: allow all origins (convenient for local testing).
-// In production: restrict to FRONTEND_URL only.
-const corsOptions = IS_PROD
-  ? {
-      origin: FRONTEND_URL,
-      methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-      allowedHeaders: ['Content-Type', 'Authorization'],
-      credentials: true,
-    }
-  : { origin: '*' };
+const corsOptions = {
+  origin: (origin, callback) => {
+    if (origin && ALLOWED_FRONTEND_ORIGINS.has(origin)) return callback(null, true);
+    if (origin) console.warn('[cors] origin rejected', { origin });
+    return callback(null, false);
+  },
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  credentials: true,
+};
 
 // ── Express app ───────────────────────────────────────────────────────────────
 const app = express();
@@ -80,7 +83,7 @@ function startServer(port) {
   // Bind to 0.0.0.0 so Render (and other PaaS) can route traffic in
   const server = app.listen(port, '0.0.0.0', () => {
     console.log(`✅ Server running at http://0.0.0.0:${port}  (env: ${NODE_ENV})`);
-    if (IS_PROD) console.log(`   CORS origin: ${FRONTEND_URL}`);
+    if (IS_PROD) console.log(`   CORS allowed origins: ${Array.from(ALLOWED_FRONTEND_ORIGINS).join(', ')}`);
   });
 
   server.on('error', (err) => {

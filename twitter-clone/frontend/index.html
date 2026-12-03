@@ -20,11 +20,11 @@
       } catch (e) { }
     })();
   </script>
- script>
-  window.API_BASE_URL = window.location.hostname === 'localhost'
-    ? ''
-    : 'https://twitter-clone-backend-0ulc.onrender.com';
-</script>
+  <script>
+    window.API_BASE_URL = window.location.hostname === 'localhost'
+      ? ''
+      : 'https://twitter-clone-backend-0ulc.onrender.com';
+  </script>
 </head>
 
 <body>
@@ -989,10 +989,8 @@
   <!--
     API_BASE_URL configuration
     ─────────────────────────────────────────────────────────────────────────
-    LOCAL DEV  : Uses same-origin /api.
-    PRODUCTION : Uses the Render backend API root for the Vercel-hosted frontend.
-
-    The production API base is configured in the head section above.
+    The head configuration selects the local origin or Render backend host.
+    api.js appends /api for both environments.
     ─────────────────────────────────────────────────────────────────────────
   -->
   <script src="js/api.js"></script>

@@ -1,7 +1,6 @@
-// API_BASE_URL is the full API root (including /api); local development uses the same origin.
-const API_BASE = window.API_BASE_URL
-  ? window.API_BASE_URL.replace(/\/+$/, '')
-  : '/api';
+// API_BASE_URL is the server origin; all backend routes are mounted under /api.
+const API_ORIGIN = (window.API_BASE_URL || '').replace(/\/+$/, '');
+const API_BASE = /\/api$/i.test(API_ORIGIN) ? API_ORIGIN : `${API_ORIGIN}/api`;
 
 function getToken() {
   return localStorage.getItem('token');

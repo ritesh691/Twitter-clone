@@ -9,6 +9,14 @@
   ],
   "routes": [
     {
+      "src": "/api",
+      "status": 404
+    },
+    {
+      "src": "/api/(.*)",
+      "status": 404
+    },
+    {
       "src": "/css/(.*)",
       "dest": "/css/$1"
     },

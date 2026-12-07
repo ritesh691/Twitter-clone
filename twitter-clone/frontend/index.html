@@ -21,8 +21,10 @@
     })();
   </script>
   <script>
-    window.API_BASE_URL = window.location.hostname === 'localhost'
-      ? ''
+    const localFrontendHost = window.location.protocol === 'http:' &&
+      (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+    window.API_BASE_URL = localFrontendHost
+      ? `${window.location.protocol}//${window.location.hostname}:3000`
       : 'https://twitter-clone-backend-0ulc.onrender.com';
   </script>
 </head>
@@ -148,7 +150,8 @@
                   aria-label="Add video or photo">🎥</button>
                 <button type="button" class="tool-button" title="Add GIF" aria-label="Add GIF">GIF</button>
                 <button type="button" class="tool-button" title="Add poll" aria-label="Add poll">▤</button>
-                <button type="button" class="tool-button" title="Add emoji" aria-label="Add emoji">☺</button>
+                <button type="button" class="tool-button emoji-picker-trigger" data-emoji-target="tweet-input"
+                  title="Add emoji" aria-label="Add emoji" aria-haspopup="dialog" aria-expanded="false">☺</button>
               </div>
               <div class="composer-submit"><span id="char-count">280</span><button id="tweet-btn" class="btn-primary"
                   disabled>Post</button></div>
@@ -714,6 +717,8 @@
         <input type="file" id="modal-file-input" accept="video/mp4,video/webm,video/quicktime,video/*,image/*" hidden />
         <button type="button" class="tool-button active-tool" id="modal-add-media-btn" title="Add video or photo"
           aria-label="Add video or photo">🎥</button>
+        <button type="button" class="tool-button emoji-picker-trigger" data-emoji-target="compose-modal-input"
+          title="Add emoji" aria-label="Add emoji" aria-haspopup="dialog" aria-expanded="false">☺</button>
       </div>
       <div class="modal-actions"><span id="compose-modal-count">280</span><button id="compose-modal-submit"
           class="btn-primary" type="submit" disabled>Post</button></div>
@@ -737,6 +742,10 @@
         <p id="reply-loading" class="loading">Loading replies...</p>
       </div><textarea id="reply-input" maxlength="280" placeholder="Post your reply"
         aria-label="Reply content"></textarea>
+      <div class="reply-tools-row">
+        <button type="button" class="tool-button emoji-picker-trigger" data-emoji-target="reply-input"
+          title="Add emoji" aria-label="Add emoji" aria-haspopup="dialog" aria-expanded="false">☺</button>
+      </div>
       <div class="modal-actions"><span id="reply-count">280</span><button id="submit-reply-btn" class="btn-primary"
           type="button">Reply</button></div>
       <p id="reply-error" class="error-msg" role="alert"></p>
@@ -972,6 +981,8 @@
   <script src="js/auth.js"></script>
   <script src="js/feed.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/emoji-data.js"></script>
+  <script src="js/emoji-picker.js"></script>
   <script src="js/features.js"></script>
 </body>
 

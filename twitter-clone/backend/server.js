@@ -17,12 +17,17 @@ const callRoutes      = require('./routes/calls');
 const historyRoutes   = require('./routes/history');
 
 // ── Environment & early validation ────────────────────────────────────────────
-const PORT      = process.env.PORT || 3000;
 const NODE_ENV  = process.env.NODE_ENV || 'development';
 const IS_PROD   = NODE_ENV === 'production';
+const PORT      = IS_PROD ? (process.env.PORT || 3000) : 3000;
 
 const ALLOWED_FRONTEND_ORIGINS = new Set([
   'http://localhost:3000',
+  'http://localhost:5500',
+  'http://127.0.0.1:5500',
+  'http://localhost:4173',
+  'http://127.0.0.1:4173',
+  'https://localhost',
   'https://twitter-clone-weld-beta.vercel.app',
 ]);
 
@@ -88,14 +93,8 @@ function startServer(port) {
 
   server.on('error', (err) => {
     if (err.code === 'EADDRINUSE') {
-      // Only retry in development; in production a port conflict is a real error
-      if (!IS_PROD) {
-        console.warn(`⚠️  Port ${port} is in use, trying port ${port + 1}...`);
-        startServer(port + 1);
-      } else {
-        console.error(`❌ Port ${port} is already in use. Check your Render configuration.`);
-        process.exit(1);
-      }
+      console.error(`❌ Port ${port} is already in use. Stop the process using port ${port}, then restart this server.`);
+      process.exit(1);
     } else {
       console.error('Server error:', err.message);
       process.exit(1);

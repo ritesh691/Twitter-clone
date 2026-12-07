@@ -90,6 +90,19 @@ function formatTweetContent(content) {
   });
 }
 
+function resolveMediaUrl(url) {
+  const mediaUrl = typeof url === 'string' ? url.trim() : '';
+  if (!mediaUrl) return '';
+  if (/^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(mediaUrl)) return mediaUrl;
+
+  try {
+    const backendOrigin = new URL(window.API_BASE_URL || window.location.href, window.location.href).origin;
+    return new URL(mediaUrl, backendOrigin).href;
+  } catch {
+    return mediaUrl;
+  }
+}
+
 function renderTweetMedia(mediaUrl, mediaType, content = '') {
   let url = mediaUrl;
   let type = mediaType;
@@ -102,7 +115,7 @@ function renderTweetMedia(mediaUrl, mediaType, content = '') {
     }
   }
   if (!url) return '';
-  const safeUrl = escapeHtml(url);
+  const safeUrl = escapeHtml(resolveMediaUrl(url));
   if (type === 'video' || /\.(mp4|webm|ogg|mov)$/i.test(url)) {
     return `<div class="tweet-media-wrapper"><video class="tweet-video" src="${safeUrl}" controls playsinline preload="metadata"></video></div>`;
   }

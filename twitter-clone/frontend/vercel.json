@@ -10,11 +10,11 @@
   "routes": [
     {
       "src": "/api",
-      "status": 404
+      "dest": "https://twitter-clone-backend-0ulc.onrender.com/api"
     },
     {
       "src": "/api/(.*)",
-      "status": 404
+      "dest": "https://twitter-clone-backend-0ulc.onrender.com/api/$1"
     },
     {
       "src": "/css/(.*)",

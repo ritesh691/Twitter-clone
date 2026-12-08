@@ -343,6 +343,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .tool-row { display: flex; gap: .85rem; }
 .tool-button, .icon-button { border: 0; background: transparent; color: var(--info); font-size: .8rem; font-weight: 800; }
 .tool-button:hover, .icon-button:hover { color: var(--accent-strong); }
+.emoji-picker-trigger { min-width: 32px; min-height: 32px; border-radius: 50%; font-size: 1.05rem; cursor: pointer; }
+.emoji-picker-trigger:hover, .emoji-picker-trigger[aria-expanded="true"] { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .composer-submit { display: flex; align-items: center; gap: .8rem; color: var(--muted); font-size: .75rem; }
 .composer-submit .btn-primary { padding: .5rem 1.1rem; }
 
@@ -1239,6 +1241,7 @@ footer { padding: 0 .5rem; color: var(--muted); font-size: .68rem; line-height: 
 .modal textarea { width: 100%; min-height: 140px; padding: .8rem; border: 1px solid var(--border); border-radius: var(--radius-sm); resize: vertical; background: var(--bg); color: var(--text); }
 .modal-close { position: absolute; top: .7rem; right: .8rem; width: 42px; height: 42px; border: 0; border-radius: 50%; background: transparent; color: var(--text); font-size: 1.5rem; }
 .modal-actions { display: flex; align-items: center; justify-content: flex-end; gap: 1rem; margin-top: .8rem; color: var(--muted); }
+.reply-tools-row { display: flex; justify-content: flex-start; margin-top: .4rem; }
 .repost-menu-modal { width: min(100%, 360px); }
 .menu-action { width: 100%; min-height: 48px; padding: .8rem 1rem; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text); text-align: left; font-weight: 750; }
 .menu-action:hover { background: var(--surface-hover); }
@@ -1254,6 +1257,32 @@ footer { padding: 0 .5rem; color: var(--muted); font-size: .68rem; line-height: 
 .share-menu { position: fixed; z-index: 15; display: grid; min-width: 150px; padding: .35rem; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); box-shadow: var(--shadow); }
 .share-menu button { padding: .7rem; border: 0; background: transparent; color: var(--text); text-align: left; }
 .share-menu button:hover { background: var(--surface-hover); }
+.emoji-picker {
+  position: fixed;
+  z-index: 40;
+  display: flex;
+  width: min(360px, calc(100vw - 1rem));
+  max-height: min(420px, calc(100vh - 1rem));
+  flex-direction: column;
+  gap: .65rem;
+  padding: .8rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow);
+}
+.emoji-picker.hidden { display: none; }
+.emoji-picker h2 { margin: 0; font-size: .95rem; }
+.emoji-picker-search { width: 100%; padding: .65rem .75rem; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg); color: var(--text); }
+.emoji-picker-search:focus { border-color: var(--accent); outline: 0; }
+.emoji-picker-categories { display: flex; gap: .25rem; overflow-x: auto; padding-bottom: .15rem; }
+.emoji-category { flex: 0 0 auto; padding: .4rem .55rem; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--muted-strong); font-size: .72rem; cursor: pointer; }
+.emoji-category[aria-pressed="true"], .emoji-category:hover { background: var(--surface-hover); color: var(--accent-strong); }
+.emoji-picker-grid { display: grid; min-height: 100px; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: .15rem; overflow-y: auto; overscroll-behavior: contain; }
+.emoji-option { display: grid; min-width: 0; min-height: 38px; place-items: center; border: 0; border-radius: var(--radius-sm); background: transparent; font-size: 1.35rem; cursor: pointer; }
+.emoji-option:hover, .emoji-option:focus-visible { background: var(--surface-hover); outline: 0; }
+.emoji-load-more { grid-column: 1 / -1; padding: .5rem; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); cursor: pointer; }
+.emoji-picker-empty { grid-column: 1 / -1; margin: auto; padding: 1rem; color: var(--muted); font-size: .85rem; text-align: center; }
 .notification.unread { background: color-mix(in srgb, var(--accent) 8%, transparent); }
 .chat-header { display: flex; align-items: center; gap: 1rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
 .chat-messages { display: flex; min-height: 300px; flex-direction: column; gap: .5rem; padding: 1rem 0; }
@@ -1293,6 +1322,7 @@ footer { padding: 0 .5rem; color: var(--muted); font-size: .68rem; line-height: 
   .mobile-logo { color: var(--accent-strong); font-size: 1.25rem; }
   .header-action { font-size: 1.15rem; }
   .composer, .tweet { padding: 1rem; }
+  .emoji-picker { width: calc(100vw - 1rem); max-height: min(62vh, 420px); }
   .tweet-actions { max-width: none; }
   .mobile-nav { position: fixed; right: 0; bottom: 0; left: 0; z-index: 5; display: flex; height: 68px; align-items: center; justify-content: space-around; border-top: 1px solid var(--border); background: color-mix(in srgb, var(--bg) 94%, transparent); backdrop-filter: blur(15px); }
   .mobile-nav .nav-item { display: flex; width: auto; min-width: 48px; flex-direction: column; justify-content: center; gap: .15rem; padding: .35rem .45rem; border-radius: var(--radius-sm); font-size: 1.08rem; }

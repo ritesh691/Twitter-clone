@@ -23,9 +23,12 @@
   <script>
     const localFrontendHost = window.location.protocol === 'http:' &&
       (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+    const vercelFrontendHost = window.location.hostname.endsWith('.vercel.app');
     window.API_BASE_URL = localFrontendHost
       ? `${window.location.protocol}//${window.location.hostname}:3000`
-      : 'https://twitter-clone-backend-0ulc.onrender.com';
+      : vercelFrontendHost
+        ? ''
+        : 'https://twitter-clone-backend-0ulc.onrender.com';
   </script>
 </head>
 

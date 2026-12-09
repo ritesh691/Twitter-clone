@@ -268,12 +268,22 @@ document.getElementById('reply-modal').addEventListener('click', (event) => { if
 document.addEventListener('click', (event) => { const retry = event.target.closest('[data-retry-replies]'); if (retry) openReplyModal(retry.dataset.retryReplies); });
 document.querySelectorAll('[data-share-action]').forEach((button) => button.addEventListener('click', () => shareTweet(button.dataset.shareAction, document.getElementById('share-menu').dataset.tweetId)));
 document.addEventListener('click', (event) => { const menu = document.getElementById('share-menu'); if (!event.target.closest('.share-action') && !event.target.closest('#share-menu')) menu.classList.add('hidden'); });
-document.addEventListener('click', (event) => { const retry = event.target.closest('[data-retry]'); if (retry) { if (retry.dataset.retry === 'feed') loadFeed(); else if (retry.dataset.retry === 'explore') searchExplore(exploreQuery); else if (retry.dataset.retry === 'notifications') loadNotifications(); else loadBookmarks(); } });
+document.addEventListener('click', (event) => { const retry = event.target.closest('[data-retry]'); if (retry) { if (retry.dataset.retry === 'feed') loadFeed(); else if (retry.dataset.retry === 'explore') searchExplore(exploreQuery); else if (retry.dataset.retry === 'notifications') loadNotifications(); else if (retry.dataset.retry === 'following') loadFollowingList(); else loadBookmarks(); } });
 
 document.querySelectorAll('.tab:not(.feed-tabs .tab)').forEach((tab) => tab.addEventListener('click', () => { tab.parentElement.querySelectorAll('.tab').forEach((item) => item.classList.remove('active')); tab.classList.add('active'); }));
 document.querySelectorAll('.feed-tabs .tab').forEach((tab) => tab.addEventListener('click', () => { tab.parentElement.querySelectorAll('.tab').forEach((item) => item.classList.remove('active')); tab.classList.add('active'); const feedType = tab.dataset.feedType || (tab.textContent.trim().toLowerCase() === 'following' ? 'following' : 'for-you'); loadFeed(feedQuery, feedType); }));
 document.querySelectorAll('[data-profile-tab]').forEach((tab) => tab.addEventListener('click', () => { document.querySelectorAll('[data-profile-tab]').forEach((item) => item.classList.remove('active')); tab.classList.add('active'); renderProfileTab(tab.dataset.profileTab); }));
-document.addEventListener('click', (event) => { const profileLink = event.target.closest('[data-profile-username]'); if (!profileLink) return; event.preventDefault(); activeProfileUsername = profileLink.dataset.profileUsername; activateView('profile'); });
+document.addEventListener('click', (event) => { const profileLink = event.target.closest('[data-profile-username]'); if (!profileLink) return; event.preventDefault(); document.getElementById('following-list-modal')?.classList.add('hidden'); activeProfileUsername = profileLink.dataset.profileUsername; activateView('profile'); });
+document.getElementById('profile-following-list-btn').addEventListener('click', () => {
+  document.getElementById('following-list-modal').classList.remove('hidden');
+  loadFollowingList();
+});
+document.getElementById('close-following-list-btn').addEventListener('click', () => {
+  document.getElementById('following-list-modal').classList.add('hidden');
+});
+document.getElementById('following-list-modal').addEventListener('click', (event) => {
+  if (event.target.id === 'following-list-modal') event.currentTarget.classList.add('hidden');
+});
 document.querySelectorAll('.topic').forEach((topic) => topic.addEventListener('click', () => { topic.parentElement.querySelectorAll('.topic').forEach((item) => item.classList.remove('active')); topic.classList.add('active'); const cat = topic.dataset.exploreCategory; document.getElementById('explore-results').dataset.category = cat; renderExploreByCategory(cat); }));
 document.addEventListener('click', async (event) => { const button = event.target.closest('.show-more'); if (!button) return; const widget = button.closest('.widget'); const expanded = widget.classList.toggle('expanded'); if (expanded && !widget.querySelector('.extra-content')) { const extra = document.createElement('div'); extra.className = 'extra-content'; if (widget.classList.contains('trends-widget')) { extra.innerHTML = '<div class="trend" data-trend="Champions League"><small>Sports · Trending</small><strong>Champions League</strong><span>34.2K posts</span></div><div class="trend" data-trend="DeepMind"><small>AI · Trending</small><strong>DeepMind</strong><span>12.5K posts</span></div>'; } else { try { const current = getCurrentUser(); const users = await apiRequest('/users'); extra.innerHTML = users.filter((user) => user.id !== current.id).slice(4).map((user) => `<div class="suggestion"><div class="avatar">${avatarLetter(user.name)}</div><div><button class="profile-link" data-profile-username="${escapeHtml(user.username)}"><strong>${escapeHtml(user.name)}</strong><small>@${escapeHtml(user.username.replace(/^@/, ''))}</small></button></div><button class="follow-btn ${user.isFollowing ? 'following' : ''}" data-username="${escapeHtml(user.username)}">${user.isFollowing ? 'Following' : 'Follow'}</button></div>`).join('') || '<p class="empty">No more suggestions.</p>'; } catch (error) { extra.innerHTML = `<p class="empty">${escapeHtml(error.message)}</p>`; } } button.before(extra); } button.textContent = expanded ? 'Show less' : 'Show more'; showToast(expanded ? 'More content shown' : 'Content collapsed'); });
 document.addEventListener('click', (event) => { const trend = event.target.closest('.trends-widget .trend'); if (!trend) return; const topic = trend.dataset.trend || trend.querySelector('strong')?.textContent?.trim() || ''; if (!topic) return; const feedSearch = document.getElementById('feed-search'); if (feedSearch) feedSearch.value = topic; activateView('home'); loadFeed(topic); showToast(`Showing posts for "${topic}"`); });
@@ -506,32 +516,61 @@ async function toggleFollow(button) {
     return;
   }
   const wasFollowing = button.classList.contains('following') || button.textContent.trim() === 'Following';
+  const relatedButtons = [...document.querySelectorAll('.follow-btn, #profile-follow-btn')]
+    .filter((candidate) => candidate.dataset.username === username);
+  const previousButtons = relatedButtons.map((candidate) => ({
+    button: candidate,
+    text: candidate.textContent,
+    following: candidate.classList.contains('following'),
+  }));
   const followerCount = document.getElementById('profile-follower-count');
   const previousCount = followerCount ? Number(followerCount.textContent || 0) : null;
-  button.disabled = true;
-  button.textContent = wasFollowing ? 'Follow' : 'Following';
-  button.classList.toggle('following', !wasFollowing);
+  const followingCount = document.getElementById('profile-following-count');
+  const currentUser = getCurrentUser();
+  const isOwnProfileOpen = String(activeProfileUsername || '').replace(/^@/, '').toLowerCase() ===
+    String(currentUser.username || '').replace(/^@/, '').toLowerCase();
+  relatedButtons.forEach((candidate) => {
+    candidate.disabled = true;
+    candidate.textContent = wasFollowing ? 'Follow' : 'Following';
+    candidate.classList.toggle('following', !wasFollowing);
+  });
   if (followerCount && button.id === 'profile-follow-btn') followerCount.textContent = Math.max(0, previousCount + (wasFollowing ? -1 : 1));
   try {
-    const result = await apiRequest(`/users/${encodeURIComponent(username)}/follow`, { method: 'POST' });
-    button.textContent = result.following ? 'Following' : 'Follow';
-    button.classList.toggle('following', result.following);
-    if (followerCount && button.id === 'profile-follow-btn') followerCount.textContent = result.followerCount;
-    document.querySelectorAll(`.follow-btn[data-username="${username}"], #profile-follow-btn[data-username="${username}"]`).forEach((btn) => {
-      if (btn !== button) {
-        btn.textContent = result.following ? 'Following' : 'Follow';
-        btn.classList.toggle('following', result.following);
-      }
+    const result = await apiRequest(`/users/${encodeURIComponent(username)}/follow`, {
+      method: 'POST',
+      body: JSON.stringify({ following: !wasFollowing }),
     });
+    relatedButtons.forEach((candidate) => {
+      candidate.textContent = result.following ? 'Following' : 'Follow';
+      candidate.classList.toggle('following', result.following);
+    });
+    if (followerCount && button.id === 'profile-follow-btn') followerCount.textContent = result.followerCount;
+    if (isOwnProfileOpen) followingCount.textContent = result.followingCount;
     if (currentFeedType === 'following') loadFeed(feedQuery, 'following');
+    if (!document.getElementById('following-list-modal').classList.contains('hidden')) loadFollowingList();
     showToast(result.following ? `Following @${username.replace(/^@/, '')}` : 'Unfollowed');
   } catch (error) {
-    button.textContent = wasFollowing ? 'Following' : 'Follow';
-    button.classList.toggle('following', wasFollowing);
+    previousButtons.forEach(({ button: candidate, text, following }) => {
+      candidate.textContent = text;
+      candidate.classList.toggle('following', following);
+    });
     if (followerCount && button.id === 'profile-follow-btn') followerCount.textContent = previousCount;
     showToast(error.message);
   } finally {
-    button.disabled = false;
+    relatedButtons.forEach((candidate) => { candidate.disabled = false; });
+  }
+}
+
+async function loadFollowingList() {
+  const container = document.getElementById('following-list-content');
+  container.innerHTML = '<p class="loading">Loading following list...</p>';
+  try {
+    const users = await apiRequest('/users/me/following');
+    container.innerHTML = users.length
+      ? users.map((user) => `<div class="suggestion"><div class="avatar">${avatarLetter(user.name)}</div><div><button class="profile-link" data-profile-username="${escapeHtml(user.username)}"><strong>${escapeHtml(user.name)}</strong><small>@${escapeHtml(user.username.replace(/^@/, ''))}</small></button></div><button type="button" class="follow-btn following" data-username="${escapeHtml(user.username)}">Following</button></div>`).join('')
+      : '<div class="empty-state"><span>👥</span><h3>You are not following anyone yet</h3><p>Follow accounts to see them here.</p></div>';
+  } catch (error) {
+    container.innerHTML = `<p class="empty">${escapeHtml(error.message)}<br><button type="button" class="retry-btn" data-retry="following">Retry</button></p>`;
   }
 }
 

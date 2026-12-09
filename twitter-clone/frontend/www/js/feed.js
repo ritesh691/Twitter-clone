@@ -660,6 +660,7 @@ async function loadProfile(username = getCurrentUser().username) {
     document.getElementById('profile-follower-count').textContent = profile.followerCount;
     const followButton = document.getElementById('profile-follow-btn');
     const isOwnProfile = profile.id === user.id;
+    document.getElementById('profile-following-list-btn').classList.toggle('hidden', !isOwnProfile);
     followButton.dataset.username = profile.username;
 
     if (profile.isBlockedByTarget) {

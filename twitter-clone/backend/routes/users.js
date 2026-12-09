@@ -11,6 +11,10 @@ function normalizeUsername(value) {
   return String(value || '').trim().replace(/^@/, '').toLowerCase();
 }
 
+function uniqueIds(ids) {
+  return [...new Set((ids || []).map(String))];
+}
+
 async function enrichTweets(tweets) {
   if (!tweets || tweets.length === 0) return [];
   const authorMap = await buildAuthorMap(tweets);
@@ -51,6 +55,27 @@ router.patch('/me', authMiddleware, async (req, res) => {
   } catch (error) {
     console.error('[users:PATCH /me]', error.message);
     res.status(500).json({ error: 'Failed to update profile' });
+  }
+});
+
+// ── GET /api/users/me/following ───────────────────────────────────────────────
+router.get('/me/following', authMiddleware, async (req, res) => {
+  try {
+    const actor = await User.findById(req.user.id).select('following').lean();
+    if (!actor) return res.status(404).json({ error: 'User not found' });
+
+    const followingIds = uniqueIds(actor.following);
+    const users = await User.find({ _id: { $in: followingIds } })
+      .select('_id username name')
+      .lean();
+    const usersById = new Map(users.map((user) => [String(user._id), user]));
+    res.json(followingIds.flatMap((id) => {
+      const user = usersById.get(id);
+      return user ? [{ id, username: user.username, name: user.name }] : [];
+    }));
+  } catch (error) {
+    console.error('[users:GET /me/following]', error.message);
+    res.status(500).json({ error: 'Failed to fetch following list' });
   }
 });
 
@@ -149,8 +174,8 @@ router.get('/', authMiddleware, async (req, res) => {
       name: u.name,
       username: u.username,
       bio: u.bio || '',
-      followerCount:  (u.followers || []).length,
-      followingCount: (u.following || []).length,
+      followerCount:  uniqueIds(u.followers).length,
+      followingCount: uniqueIds(u.following).length,
       isFollowing: Boolean(actor && (actor.following || []).includes(String(u._id))),
       isPrivate: Boolean(u.isPrivate),
     }));
@@ -184,19 +209,29 @@ router.post('/:username/follow', authMiddleware, async (req, res) => {
 
     const targetId = String(target._id);
     const actorId  = String(actor._id);
-    const isFollowing = (target.followers || []).includes(actorId);
+    const isFollowing = (actor.following || []).includes(targetId) ||
+      (target.followers || []).includes(actorId);
+    const shouldFollow = typeof req.body?.following === 'boolean'
+      ? req.body.following
+      : !isFollowing;
 
-    if (!isFollowing) {
+    if (shouldFollow) {
       await Promise.all([
         User.updateOne({ _id: targetId }, { $addToSet: { followers: actorId } }),
         User.updateOne({ _id: actorId  }, { $addToSet: { following: targetId } }),
       ]);
-      await new Notification({
-        _id: Date.now().toString(), userId: targetId, actorId, type: 'follow', read: false, createdAt: new Date(),
-      }).save();
+      if (!isFollowing) {
+        await new Notification({
+          _id: Date.now().toString(), userId: targetId, actorId, type: 'follow', read: false, createdAt: new Date(),
+        }).save();
+      }
       const updatedTarget = await User.findById(targetId).select('followers').lean();
       const updatedActor  = await User.findById(actorId).select('following').lean();
-      return res.json({ following: true, followerCount: (updatedTarget.followers || []).length, followingCount: (updatedActor.following || []).length });
+      return res.json({
+        following: true,
+        followerCount: uniqueIds(updatedTarget.followers).length,
+        followingCount: uniqueIds(updatedActor.following).length,
+      });
     }
 
     await Promise.all([
@@ -205,7 +240,11 @@ router.post('/:username/follow', authMiddleware, async (req, res) => {
     ]);
     const updatedTarget = await User.findById(targetId).select('followers').lean();
     const updatedActor  = await User.findById(actorId).select('following').lean();
-    res.json({ following: false, followerCount: (updatedTarget.followers || []).length, followingCount: (updatedActor.following || []).length });
+    res.json({
+      following: false,
+      followerCount: uniqueIds(updatedTarget.followers).length,
+      followingCount: uniqueIds(updatedActor.following).length,
+    });
   } catch (error) {
     console.error('[users:POST /:username/follow]', error.message);
     res.status(500).json({ error: 'Failed to toggle follow' });
@@ -405,7 +444,8 @@ router.get('/:username', authMiddleware, async (req, res) => {
     res.json({
       id: userId, username: user.username, name: user.name, bio: user.bio || '',
       followers: user.followers || [], following: user.following || [],
-      followerCount: (user.followers || []).length, followingCount: (user.following || []).length,
+      followerCount: uniqueIds(user.followers).length,
+      followingCount: uniqueIds(user.following).length,
       isFollowing, isPrivate, isProtected, isBlockedByActor, isBlockedByTarget: false, isMutedByActor,
       createdAt: user.createdAt, posts: tweets, replies, media, likes, tweets,
     });

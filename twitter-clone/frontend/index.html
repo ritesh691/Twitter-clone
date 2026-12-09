@@ -119,7 +119,7 @@
             aria-hidden="true">•••</span><span>More</span></a>
       </nav>
       <button id="sidebar-post-btn" class="btn-primary post-cta">Post</button>
-      <button id="logout-btn" class="profile-chip" title="Log out">
+      <button id="logout-btn" class="profile-chip" title="Account menu" aria-haspopup="dialog">
         <span class="avatar" id="sidebar-avatar">U</span>
         <span class="profile-chip-copy"><strong id="sidebar-name">User</strong><small
             id="sidebar-handle">@user</small></span>
@@ -461,8 +461,9 @@
           <h1 id="profile-name"></h1>
           <p id="profile-username" class="muted"></p>
           <p id="profile-bio" class="profile-bio">Building in public and sharing the journey.</p>
-          <div class="profile-meta"><span>◷ Joined <strong id="profile-join-date">-</strong></span><span><strong
-                id="profile-following-count">0</strong> Following</span><span><strong
+          <div class="profile-meta"><span>◷ Joined <strong id="profile-join-date">-</strong></span><button
+              id="profile-following-list-btn" class="profile-following-trigger hidden" type="button"
+              aria-haspopup="dialog"><strong id="profile-following-count">0</strong> Following</button><span><strong
                 id="profile-follower-count">0</strong> Followers</span></div>
         </div>
         <div class="profile-tabs"><button class="tab active" data-profile-tab="posts">Posts</button><button class="tab"
@@ -765,6 +766,24 @@
       <div class="modal-actions"><span id="edit-profile-count">160</span><button id="save-profile-btn"
           class="btn-primary" type="submit">Save changes</button></div>
     </form>
+  </div>
+  <div id="account-menu-modal" class="modal-backdrop hidden">
+    <section class="modal repost-menu-modal" role="dialog" aria-modal="true" aria-labelledby="account-menu-title">
+      <button id="close-account-menu-btn" class="modal-close" type="button" aria-label="Close account menu">×</button>
+      <h2 id="account-menu-title">Account</h2>
+      <p id="account-menu-user" class="muted"></p>
+      <button id="account-menu-logout-btn" class="menu-action" type="button">Log out</button>
+      <button id="cancel-account-menu-btn" class="menu-action muted-action" type="button">Cancel</button>
+    </section>
+  </div>
+  <div id="following-list-modal" class="modal-backdrop hidden">
+    <section class="modal following-list-modal" role="dialog" aria-modal="true" aria-labelledby="following-list-title">
+      <button id="close-following-list-btn" class="modal-close" type="button" aria-label="Close following list">×</button>
+      <h2 id="following-list-title">Following</h2>
+      <div id="following-list-content" class="following-list-content">
+        <p class="loading">Loading following list...</p>
+      </div>
+    </section>
   </div>
   <div id="share-menu" class="share-menu hidden"><button type="button" data-share-action="copy">Copy
       link</button><button type="button" data-share-action="native">Share...</button></div>

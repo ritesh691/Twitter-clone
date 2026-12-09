@@ -159,4 +159,19 @@ document.getElementById('register-form').addEventListener('submit', async (event
   }
 });
 
-document.getElementById('logout-btn').addEventListener('click', () => { clearToken(); location.reload(); });
+const accountMenu = document.getElementById('account-menu-modal');
+document.getElementById('logout-btn').addEventListener('click', () => {
+  const user = getCurrentUser();
+  document.getElementById('account-menu-user').textContent = user ? `Signed in as @${user.username.replace(/^@/, '')}` : '';
+  accountMenu.classList.remove('hidden');
+});
+document.getElementById('close-account-menu-btn').addEventListener('click', () => accountMenu.classList.add('hidden'));
+document.getElementById('cancel-account-menu-btn').addEventListener('click', () => accountMenu.classList.add('hidden'));
+accountMenu.addEventListener('click', (event) => {
+  if (event.target === accountMenu) accountMenu.classList.add('hidden');
+});
+document.getElementById('account-menu-logout-btn').addEventListener('click', () => {
+  if (!window.confirm('Are you sure you want to log out?')) return;
+  clearToken();
+  location.reload();
+});

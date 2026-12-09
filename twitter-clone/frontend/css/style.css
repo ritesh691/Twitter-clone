@@ -1197,6 +1197,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .profile-bio { margin-top: 1rem !important; color: var(--muted-strong); }
 .profile-meta { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 1rem; color: var(--muted); font-size: .8rem; }
 .profile-meta strong { color: var(--text); }
+.profile-following-trigger { padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.profile-following-trigger:hover strong { text-decoration: underline; }
+.following-list-modal { max-height: min(80vh, 600px); overflow: auto; }
+.following-list-content { max-height: min(60vh, 450px); overflow-y: auto; }
 .settings-list { padding: 0 1.25rem; }
 .settings-list button { display: flex; width: 100%; align-items: center; gap: 1rem; padding: 1.1rem 0; border: 0; border-bottom: 1px solid var(--border); background: transparent; color: var(--text); text-align: left; }
 .settings-list button div { display: flex; flex: 1; flex-direction: column; gap: .25rem; }

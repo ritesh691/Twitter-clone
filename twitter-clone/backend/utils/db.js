@@ -44,11 +44,11 @@ function enrichTweet(tweet, authorMap, tweetMap) {
       mediaType: quotedRaw.mediaType || null,
       createdAt: quotedRaw.createdAt,
       author: quotedAuthor
-        ? { id: quotedAuthor.id, name: quotedAuthor.name, username: quotedAuthor.username }
+        ? { id: quotedAuthor.id, name: quotedAuthor.name, username: quotedAuthor.username, avatarUrl: quotedAuthor.avatarUrl || '' }
         : { id: quotedRaw.authorId, name: 'Unknown User', username: 'unknown' },
     } : null,
     author: author
-      ? { id: author.id, username: author.username, name: author.name }
+      ? { id: author.id, username: author.username, name: author.name, avatarUrl: author.avatarUrl || '' }
       : { id: tweet.authorId, username: 'unknown', name: 'Unknown User' },
   };
 }
@@ -60,9 +60,9 @@ function enrichTweet(tweet, authorMap, tweetMap) {
 async function buildAuthorMap(tweets) {
   const ids = [...new Set(tweets.map((t) => t.authorId))];
   if (ids.length === 0) return new Map();
-  const users = await User.find({ _id: { $in: ids } }).select('_id username name').lean();
+  const users = await User.find({ _id: { $in: ids } }).select('_id username name avatarUrl').lean();
   const map = new Map();
-  for (const u of users) map.set(String(u._id), { id: String(u._id), username: u.username, name: u.name });
+  for (const u of users) map.set(String(u._id), { id: String(u._id), username: u.username, name: u.name, avatarUrl: u.avatarUrl || '' });
   return map;
 }
 

@@ -100,7 +100,7 @@ router.post('/register', async (req, res) => {
 
     res.status(201).json({
       token,
-      user: { id, username: newUser.username, name: newUser.name, email: newUser.email, bio: newUser.bio },
+      user: { id, username: newUser.username, name: newUser.name, email: newUser.email, bio: newUser.bio, avatarUrl: newUser.avatarUrl || '' },
     });
   } catch (error) {
     if (error.code === 11000) {
@@ -164,6 +164,7 @@ router.post('/login', async (req, res) => {
         name: user.name,
         email: user.email || '',
         bio: user.bio || '',
+        avatarUrl: user.avatarUrl || '',
       },
     });
   } catch (error) {
@@ -172,13 +173,17 @@ router.post('/login', async (req, res) => {
 });
 
 // POST /api/auth/forgot-password
-router.post('/forgot-password', async (req, res) => {
-  const { username, email, newPassword } = req.body;
-  const identifier = (username || email || '').trim().toLowerCase();
+router.post(['/change-password', '/forgot-password'], async (req, res) => {
+  const { username, email, currentPassword, newPassword } = req.body || {};
+  const input = username || email;
+  const identifier = typeof input === 'string' ? input.trim().toLowerCase() : '';
   const normalizedUsername = normalizeUsername(identifier);
 
   try {
     if (!identifier) return res.status(400).json({ error: 'Username or email is required' });
+    if (typeof currentPassword !== 'string' || !currentPassword) {
+      return res.status(400).json({ error: 'Current password is required' });
+    }
     if (typeof newPassword !== 'string' || newPassword.length < 6) {
       return res.status(400).json({ error: 'Password must be at least 6 characters' });
     }
@@ -190,14 +195,20 @@ router.post('/forgot-password', async (req, res) => {
       ],
     });
 
-    if (!user) return res.status(404).json({ error: 'No account found with that username or email' });
+    if (!user || !await bcrypt.compare(currentPassword, user.password)) {
+      return res.status(401).json({ error: 'Incorrect username, email, or current password' });
+    }
+    const updated = await User.updateOne(
+      { _id: user._id, password: user.password },
+      { $set: { password: await bcrypt.hash(newPassword, 10) } },
+    );
+    if (!updated.matchedCount) {
+      return res.status(409).json({ error: 'Password changed during this request. Please try again.' });
+    }
 
-    user.password = bcrypt.hashSync(newPassword, 10);
-    await user.save();
-
-    res.json({ success: true, message: 'Password reset successfully. You can now sign in with your new password.' });
+    res.json({ success: true, message: 'Password changed successfully. You can now sign in with your new password.' });
   } catch (error) {
-    sendAuthError(res, 'forgot-password', error, [identifier, newPassword]);
+    sendAuthError(res, 'forgot-password', error, [identifier, currentPassword, newPassword]);
   }
 });
 
@@ -212,6 +223,7 @@ router.get('/me', authMiddleware, async (req, res) => {
       name: user.name,
       email: user.email || '',
       bio: user.bio || '',
+      avatarUrl: user.avatarUrl || '',
     });
   } catch (error) {
     res.status(500).json({ error: 'Failed to fetch user' });

@@ -9,7 +9,7 @@ const viewTitles = {
   calls: 'Calls',
   history: 'History',
   profile: 'Profile',
-  more: 'More',
+  more: 'Settings',
   privacy: 'Privacy and safety',
   help: 'Help Center',
 };
@@ -21,14 +21,36 @@ let exploreLoading = false;
 let exploreHasMore = false;
 let exploreTimer = null;
 
+function setAvatar(id, user) {
+  const element = document.getElementById(id);
+  if (element) element.innerHTML = avatarMarkup(user);
+}
+
+function updateCurrentUserAvatars(user) {
+  ['sidebar-avatar', 'composer-avatar', 'modal-composer-avatar', 'community-composer-avatar'].forEach((id) => setAvatar(id, user));
+  if (activeProfileUsername && activeProfileUsername.replace(/^@/, '').toLowerCase() === String(user.username || '').replace(/^@/, '').toLowerCase()) setAvatar('profile-avatar', user);
+}
+
 function showToast(message) { const region = document.getElementById('toast-region'); const toast = document.createElement('div'); toast.className = 'toast'; toast.textContent = message; region.appendChild(toast); window.setTimeout(() => toast.remove(), 3000); }
 
 function enterApp() {
   document.getElementById('auth-screen').classList.add('hidden'); document.getElementById('app-screen').classList.remove('hidden');
+  document.querySelector('.mobile-nav')?.classList.remove('hidden');
+  document.getElementById('mobile-compose-btn')?.classList.remove('hidden');
   const user = getCurrentUser(); const name = user.name || user.username;
-  document.getElementById('sidebar-name').textContent = name; document.getElementById('sidebar-handle').textContent = `@${user.username.replace(/^@/, '')}`; document.getElementById('sidebar-avatar').textContent = name.charAt(0).toUpperCase(); document.getElementById('composer-avatar').textContent = name.charAt(0).toUpperCase();
+  document.getElementById('sidebar-name').textContent = name; document.getElementById('sidebar-handle').textContent = `@${user.username.replace(/^@/, '')}`; updateCurrentUserAvatars(user);
   loadFeed(); loadSuggestions(); loadUnreadNotificationCount(); loadUnreadMessageCount(); startDMPolling();
 }
+
+window.addEventListener('auth:expired', () => {
+  const appScreen = document.getElementById('app-screen');
+  if (!appScreen || appScreen.classList.contains('hidden')) return;
+  appScreen.classList.add('hidden');
+  document.getElementById('auth-screen').classList.remove('hidden');
+  document.querySelector('.mobile-nav')?.classList.add('hidden');
+  document.getElementById('mobile-compose-btn')?.classList.add('hidden');
+  showToast('Your session expired. Please sign in again.');
+});
 
 async function activateView(view) {
   const activeNavKey = (view === 'privacy' || view === 'help') ? 'more' : view;
@@ -224,6 +246,7 @@ function closeComposeModal() { document.getElementById('compose-modal').classLis
 document.getElementById('mobile-compose-btn').addEventListener('click', openComposeModal);
 document.getElementById('header-action').addEventListener('click', openComposeModal);
 document.getElementById('sidebar-post-btn').addEventListener('click', openComposeModal);
+['mobile-compose-btn', 'header-action', 'sidebar-post-btn'].forEach((id) => document.getElementById(id).addEventListener('click', () => setAvatar('modal-composer-avatar', getCurrentUser())));
 document.getElementById('close-compose-btn').addEventListener('click', closeComposeModal);
 document.getElementById('compose-modal').addEventListener('click', (event) => { if (event.target.id === 'compose-modal') closeComposeModal(); });
 document.getElementById('compose-modal-input').addEventListener('input', (event) => updateComposerState(event.target, document.getElementById('compose-modal-count'), document.getElementById('compose-modal-submit')));
@@ -250,13 +273,77 @@ document.querySelector('.edit-profile').addEventListener('click', () => { const 
 document.getElementById('close-edit-profile-btn').addEventListener('click', () => document.getElementById('edit-profile-modal').classList.add('hidden'));
 document.getElementById('edit-profile-modal').addEventListener('click', (event) => { if (event.target.id === 'edit-profile-modal') event.currentTarget.classList.add('hidden'); });
 document.getElementById('edit-profile-bio').addEventListener('input', (event) => { document.getElementById('edit-profile-count').textContent = 160 - event.target.value.length; });
-document.getElementById('edit-profile-form').addEventListener('submit', async (event) => { event.preventDefault(); const name = document.getElementById('edit-profile-name').value.trim(); const username = document.getElementById('edit-profile-username').value.trim(); const bio = document.getElementById('edit-profile-bio').value.trim(); const error = document.getElementById('edit-profile-error'); const button = document.getElementById('save-profile-btn'); if (name.length < 2) { error.textContent = 'Name must be at least 2 characters.'; return; } if (!/^@?[a-zA-Z0-9_.]{2,30}$/.test(username)) { error.textContent = 'Use 2–30 letters, numbers, underscores, or dots.'; return; } if (bio.length > 160) { error.textContent = 'Bio cannot exceed 160 characters.'; return; } button.disabled = true; button.textContent = 'Saving...'; try { const updated = await apiRequest('/users/me', { method: 'PATCH', body: JSON.stringify({ name, username, bio }) }); setCurrentUser({ ...getCurrentUser(), ...updated }); activeProfileUsername = updated.username; document.getElementById('sidebar-name').textContent = updated.name; document.getElementById('sidebar-handle').textContent = `@${updated.username}`; document.getElementById('sidebar-avatar').textContent = updated.name.charAt(0).toUpperCase(); document.getElementById('composer-avatar').textContent = updated.name.charAt(0).toUpperCase(); document.getElementById('edit-profile-modal').classList.add('hidden'); showToast('Profile updated'); loadProfile(updated.username); } catch (apiError) { error.textContent = apiError.message; } finally { button.disabled = false; button.textContent = 'Save changes'; } });
+document.getElementById('edit-profile-form').addEventListener('submit', async (event) => { event.preventDefault(); const name = document.getElementById('edit-profile-name').value.trim(); const username = document.getElementById('edit-profile-username').value.trim(); const bio = document.getElementById('edit-profile-bio').value.trim(); const error = document.getElementById('edit-profile-error'); const button = document.getElementById('save-profile-btn'); if (name.length < 2) { error.textContent = 'Name must be at least 2 characters.'; return; } if (!/^@?[a-zA-Z0-9_.]{2,30}$/.test(username)) { error.textContent = 'Use 2–30 letters, numbers, underscores, or dots.'; return; } if (bio.length > 160) { error.textContent = 'Bio cannot exceed 160 characters.'; return; } button.disabled = true; button.textContent = 'Saving...'; try { const updated = await apiRequest('/users/me', { method: 'PATCH', body: JSON.stringify({ name, username, bio }) }); const currentUser = { ...getCurrentUser(), ...updated }; setCurrentUser(currentUser); activeProfileUsername = updated.username; document.getElementById('sidebar-name').textContent = updated.name; document.getElementById('sidebar-handle').textContent = `@${updated.username}`; updateCurrentUserAvatars(currentUser); document.getElementById('edit-profile-modal').classList.add('hidden'); showToast('Profile updated'); loadProfile(updated.username); } catch (apiError) { error.textContent = apiError.message; } finally { button.disabled = false; button.textContent = 'Save changes'; } });
 // Unified follow button click delegation for sidebar, explore, and profile view
 document.addEventListener('click', (event) => { const follow = event.target.closest('.follow-btn, #profile-follow-btn'); if (follow) toggleFollow(follow); });
 document.querySelectorAll('.tool-button:not(#add-media-btn):not(#modal-add-media-btn):not(.emoji-picker-trigger)').forEach((button) => button.addEventListener('click', () => showToast(`${button.title || 'This'} is not available in this demo yet.`)));
 document.getElementById('more-display-btn')?.addEventListener('click', openDisplayModal);
+document.getElementById('more-account-btn')?.addEventListener('click', () => {
+  activeProfileUsername = getCurrentUser().username;
+  activateView('profile');
+});
 document.getElementById('more-privacy-btn')?.addEventListener('click', () => activateView('privacy'));
+document.getElementById('more-notifications-btn')?.addEventListener('click', () => {
+  activateView('privacy');
+  document.getElementById('notification-settings')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
 document.getElementById('more-help-btn')?.addEventListener('click', () => activateView('help'));
+let pendingAvatar = null;
+function closeAvatarModal() {
+  pendingAvatar = null;
+  document.getElementById('avatar-file-input').value = '';
+  document.getElementById('avatar-error').textContent = '';
+  document.getElementById('avatar-modal').classList.add('hidden');
+}
+function openAvatarModal() {
+  const user = getCurrentUser();
+  document.getElementById('avatar-preview').innerHTML = avatarMarkup(user);
+  document.getElementById('avatar-error').textContent = '';
+  document.getElementById('save-avatar-btn').disabled = true;
+  document.getElementById('avatar-modal').classList.remove('hidden');
+}
+document.getElementById('sidebar-avatar')?.addEventListener('click', openAvatarModal);
+document.getElementById('close-avatar-btn')?.addEventListener('click', closeAvatarModal);
+document.getElementById('cancel-avatar-btn')?.addEventListener('click', closeAvatarModal);
+document.getElementById('avatar-modal')?.addEventListener('click', (event) => { if (event.target.id === 'avatar-modal') closeAvatarModal(); });
+document.getElementById('choose-avatar-btn')?.addEventListener('click', () => document.getElementById('avatar-file-input').click());
+document.getElementById('avatar-file-input')?.addEventListener('change', (event) => {
+  const file = event.target.files?.[0];
+  const error = document.getElementById('avatar-error');
+  error.textContent = '';
+  pendingAvatar = null;
+  if (!file) return;
+  if (!['image/jpeg', 'image/png', 'image/gif', 'image/webp'].includes(file.type)) { error.textContent = 'Choose a JPG, PNG, GIF, or WebP image.'; return; }
+  if (file.size > 5 * 1024 * 1024) { error.textContent = 'Profile photos must be 5 MB or smaller.'; return; }
+  const reader = new FileReader();
+  reader.onload = () => {
+    pendingAvatar = { fileData: reader.result, fileName: file.name };
+    document.getElementById('avatar-preview').innerHTML = `<img src="${reader.result}" alt="Selected profile photo preview">`;
+    document.getElementById('save-avatar-btn').disabled = false;
+  };
+  reader.readAsDataURL(file);
+});
+document.getElementById('avatar-form')?.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (!pendingAvatar) return;
+  const button = document.getElementById('save-avatar-btn');
+  const error = document.getElementById('avatar-error');
+  button.disabled = true; button.textContent = 'Saving...'; error.textContent = '';
+  try {
+    const upload = await apiRequest('/upload', { method: 'POST', body: JSON.stringify({ ...pendingAvatar, mediaType: 'image' }) });
+    const updated = await apiRequest('/users/me', { method: 'PATCH', body: JSON.stringify({ avatarUrl: upload.url }) });
+    const user = { ...getCurrentUser(), ...updated };
+    setCurrentUser(user);
+    updateCurrentUserAvatars(user);
+    closeAvatarModal();
+    loadFeed(feedQuery, currentFeedType);
+    showToast('Profile photo updated');
+  } catch (apiError) {
+    error.textContent = apiError.message;
+  } finally {
+    button.disabled = false; button.textContent = 'Save photo';
+  }
+});
 document.getElementById('privacy-back-btn')?.addEventListener('click', () => activateView('more'));
 document.getElementById('help-back-btn')?.addEventListener('click', () => activateView('more'));
 
@@ -1440,7 +1527,7 @@ const HELP_ARTICLES = [
   {
     category: 'account',
     title: 'How do I sign out safely?',
-    body: 'Click your profile chip at the bottom of the desktop sidebar and select Log out, or clear your session from your browser settings. This removes all stored authentication tokens.',
+    body: 'On desktop, click your profile chip at the bottom of the sidebar and select Log out. On mobile, open More from the bottom navigation and select Log out. This removes all stored authentication tokens.',
   },
   {
     category: 'posting',
@@ -1590,13 +1677,23 @@ window.addEventListener('DOMContentLoaded', async () => {
   setupPrivacyEventListeners();
   setupHelpCenterEventListeners();
 
-  if (!getToken() || !getCurrentUser()) return;
+  if (!getToken()) return;
   try {
     const user = await apiRequest('/auth/me');
     setCurrentUser(user);
     enterApp();
   } catch (error) {
-    clearToken();
-    showToast('Your session expired. Please sign in again.');
+    // apiRequest clears the stored credentials only for a rejected (401) token.
+    // A network/server outage must not sign a user out of their saved session.
+    if (!getToken()) {
+      showToast('Your session expired. Please sign in again.');
+      return;
+    }
+    if (getCurrentUser()) {
+      enterApp();
+      showToast('Using your saved session. We will reconnect when the server is available.');
+    } else {
+      showToast('Unable to restore your saved session. Check your connection and try again.');
+    }
   }
 });

@@ -81,6 +81,11 @@ window.addEventListener('scroll', () => {
 }, { passive: true });
 
 function avatarLetter(name) { return escapeHtml((name || 'U').trim().charAt(0).toUpperCase()); }
+function avatarMarkup(user) {
+  const name = user?.name || user?.username || 'User';
+  const url = typeof user?.avatarUrl === 'string' ? user.avatarUrl.trim() : '';
+  return url ? `<img src="${escapeHtml(url)}" alt="${escapeHtml(name)}'s profile photo" onerror="this.remove()">` : avatarLetter(name);
+}
 
 function formatTweetContent(content) {
   if (!content) return '';
@@ -149,6 +154,8 @@ function renderTweets(container, tweets, append = false) {
     const quoteMarkup = tweet.quotedTweet ? `<div class="quoted-post"><strong>${escapeHtml(tweet.quotedTweet.author?.name || 'User')}</strong><small>@${escapeHtml((tweet.quotedTweet.author?.username || '').replace(/^@/, ''))}</small><p>${formatTweetContent(tweet.quotedTweet.content)}</p>${renderTweetMedia(tweet.quotedTweet.mediaUrl, tweet.quotedTweet.mediaType, tweet.quotedTweet.content)}</div>` : '';
     const mediaMarkup = renderTweetMedia(tweet.mediaUrl, tweet.mediaType, tweet.content);
     element.innerHTML = `<div class="tweet-top"><button type="button" class="avatar profile-link" data-profile-username="${escapeHtml(authorUsername)}">${avatarLetter(authorName)}</button><div class="tweet-body"><div class="tweet-header"><button type="button" class="profile-link" data-profile-username="${escapeHtml(authorUsername)}"><strong class="tweet-name">${escapeHtml(authorName)}</strong><span class="tweet-username">@${escapeHtml(authorUsername.replace(/^@/, ''))}</span></button><span class="tweet-time">· ${timeAgo(tweet.createdAt)}</span></div><div class="tweet-content">${formatTweetContent(tweet.content)}</div>${mediaMarkup}${quoteMarkup}<div class="tweet-actions"><button type="button" class="tweet-action reply-action" data-id="${tweet.id}" title="Comment" aria-label="Comment"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.25 11.5a8.25 8.25 0 0 1-8.25 8.25 8.3 8.3 0 0 1-3.74-.89L4 20l1.14-3.72A8.25 8.25 0 1 1 20.25 11.5Z"/></svg><span class="reply-count">${tweet.replyCount || 0}</span></button><button type="button" class="tweet-action repost-action ${reposted ? 'active' : ''}" data-id="${tweet.id}" data-reposted="${reposted}" title="${reposted ? 'Undo repost' : 'Repost or quote'}" aria-label="${reposted ? 'Undo repost' : 'Repost or quote'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 3.88l4.432 4.14-1.364 1.46L5.5 7.55V16c0 1.1.896 2 2 2H13v2H7.5c-2.209 0-4-1.79-4-4V7.55L1.432 9.48.068 8.02 4.5 3.88zM16.5 6H11V4h5.5c2.209 0 4 1.79 4 4v8.45l2.068-1.93 1.364 1.46-4.432 4.14-4.432-4.14 1.364-1.46 2.068 1.93V8c0-1.1-.896-2-2-2z"/></svg><span class="repost-count">${tweet.repostCount || 0}</span></button><button type="button" class="tweet-action like ${liked ? 'liked' : ''}" data-id="${tweet.id}" data-liked="${liked}" data-pending="false" title="${liked ? 'Unlike' : 'Like'}" aria-label="${liked ? 'Unlike' : 'Like'}"><svg class="heart-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.25S4 15.75 4 9.5A4.5 4.5 0 0 1 12 6.06 4.5 4.5 0 0 1 20 9.5c0 6.25-8 10.75-8 10.75Z"/></svg><span class="like-count">${tweet.likeCount || 0}</span></button><button type="button" class="tweet-action share-action" data-id="${tweet.id}" title="Share" aria-label="Share"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button>${isOwner ? `<button type="button" class="tweet-action more-action" data-id="${tweet.id}" data-owner="${isOwner}" title="More options" aria-label="More options"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button><button type="button" class="tweet-action delete hidden" data-id="${tweet.id}" title="Delete post" aria-label="Delete post"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg></button>` : `<button type="button" class="tweet-action more-action" data-id="${tweet.id}" data-owner="${isOwner}" title="More options" aria-label="More options"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>`}<button type="button" class="tweet-action bookmark-action ${bookmarked ? 'active' : ''}" data-id="${tweet.id}" data-bookmarked="${bookmarked}" title="${bookmarked ? 'Remove bookmark' : 'Save'}" aria-label="${bookmarked ? 'Remove bookmark' : 'Save'}"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="20 21 12 13.44 4 21 4 3 20 3"/></svg></button></div><div class="replies" aria-live="polite"></div></div></div>`;
+    const authorAvatar = element.querySelector('.avatar.profile-link');
+    if (authorAvatar) authorAvatar.innerHTML = avatarMarkup(tweet.author);
     container.appendChild(element);
   });
 }
@@ -654,7 +661,7 @@ async function loadProfile(username = getCurrentUser().username) {
     document.getElementById('profile-name').textContent = profile.name;
     document.getElementById('profile-username').textContent = `@${profile.username.replace(/^@/, '')}`;
     document.getElementById('profile-bio').textContent = profile.bio || 'No bio yet.';
-    document.getElementById('profile-avatar').textContent = avatarLetter(profile.name);
+    document.getElementById('profile-avatar').innerHTML = avatarMarkup(profile);
     document.getElementById('profile-join-date').textContent = new Date(profile.createdAt).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
     document.getElementById('profile-following-count').textContent = profile.followingCount;
     document.getElementById('profile-follower-count').textContent = profile.followerCount;
@@ -732,7 +739,7 @@ function renderProfileTab(tab = activeProfileTab) {
       ? profile.replies.map((reply) => `
         <article class="tweet">
           <div class="tweet-top">
-            <div class="avatar">${avatarLetter(profile.name)}</div>
+            <div class="avatar">${avatarMarkup(profile)}</div>
             <div class="tweet-body">
               <div class="tweet-header">
                 <strong class="tweet-name">${escapeHtml(profile.name)}</strong>

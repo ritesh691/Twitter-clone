@@ -232,7 +232,7 @@ async function openCommunityDetail(communityId) {
 
   const user = getCurrentUser();
   const avatarEl = document.getElementById('community-composer-avatar');
-  if (avatarEl && user) avatarEl.textContent = (user.name || user.username || 'U').charAt(0).toUpperCase();
+  if (avatarEl && user) avatarEl.innerHTML = avatarMarkup(user);
 
   try {
     const data = await apiRequest(`/communities/${encodeURIComponent(communityId)}`);

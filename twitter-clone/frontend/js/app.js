@@ -9,7 +9,7 @@ const viewTitles = {
   calls: 'Calls',
   history: 'History',
   profile: 'Profile',
-  more: 'More',
+  more: 'Settings',
   privacy: 'Privacy and safety',
   help: 'Help Center',
 };
@@ -21,14 +21,36 @@ let exploreLoading = false;
 let exploreHasMore = false;
 let exploreTimer = null;
 
+function setAvatar(id, user) {
+  const element = document.getElementById(id);
+  if (element) element.innerHTML = avatarMarkup(user);
+}
+
+function updateCurrentUserAvatars(user) {
+  ['sidebar-avatar', 'composer-avatar', 'modal-composer-avatar', 'community-composer-avatar'].forEach((id) => setAvatar(id, user));
+  if (activeProfileUsername && activeProfileUsername.replace(/^@/, '').toLowerCase() === String(user.username || '').replace(/^@/, '').toLowerCase()) setAvatar('profile-avatar', user);
+}
+
 function showToast(message) { const region = document.getElementById('toast-region'); const toast = document.createElement('div'); toast.className = 'toast'; toast.textContent = message; region.appendChild(toast); window.setTimeout(() => toast.remove(), 3000); }
 
 function enterApp() {
   document.getElementById('auth-screen').classList.add('hidden'); document.getElementById('app-screen').classList.remove('hidden');
+  document.querySelector('.mobile-nav')?.classList.remove('hidden');
+  document.getElementById('mobile-compose-btn')?.classList.remove('hidden');
   const user = getCurrentUser(); const name = user.name || user.username;
-  document.getElementById('sidebar-name').textContent = name; document.getElementById('sidebar-handle').textContent = `@${user.username.replace(/^@/, '')}`; document.getElementById('sidebar-avatar').textContent = name.charAt(0).toUpperCase(); document.getElementById('composer-avatar').textContent = name.charAt(0).toUpperCase();
+  document.getElementById('sidebar-name').textContent = name; document.getElementById('sidebar-handle').textContent = `@${user.username.replace(/^@/, '')}`; updateCurrentUserAvatars(user);
   loadFeed(); loadSuggestions(); loadUnreadNotificationCount(); loadUnreadMessageCount(); startDMPolling();
 }
+
+window.addEventListener('auth:expired', () => {
+  const appScreen = document.getElementById('app-screen');
+  if (!appScreen || appScreen.classList.contains('hidden')) return;
+  appScreen.classList.add('hidden');
+  document.getElementById('auth-screen').classList.remove('hidden');
+  document.querySelector('.mobile-nav')?.classList.add('hidden');
+  document.getElementById('mobile-compose-btn')?.classList.add('hidden');
+  showToast('Your session expired. Please sign in again.');
+});
 
 async function activateView(view) {
   const activeNavKey = (view === 'privacy' || view === 'help') ? 'more' : view;
@@ -178,6 +200,7 @@ async function submitPost(input, button, onSuccess) {
       ...(quoteTweetId ? { quoteTweetId } : {}),
     };
     const tweet = await apiRequest('/tweets', { method: 'POST', body: JSON.stringify(bodyData) });
+    window.latestFeedTweet = tweet;
     input.value = '';
     delete input.dataset.quoteTweetId;
     clearComposerMedia(isModal);
@@ -224,6 +247,7 @@ function closeComposeModal() { document.getElementById('compose-modal').classLis
 document.getElementById('mobile-compose-btn').addEventListener('click', openComposeModal);
 document.getElementById('header-action').addEventListener('click', openComposeModal);
 document.getElementById('sidebar-post-btn').addEventListener('click', openComposeModal);
+['mobile-compose-btn', 'header-action', 'sidebar-post-btn'].forEach((id) => document.getElementById(id).addEventListener('click', () => setAvatar('modal-composer-avatar', getCurrentUser())));
 document.getElementById('close-compose-btn').addEventListener('click', closeComposeModal);
 document.getElementById('compose-modal').addEventListener('click', (event) => { if (event.target.id === 'compose-modal') closeComposeModal(); });
 document.getElementById('compose-modal-input').addEventListener('input', (event) => updateComposerState(event.target, document.getElementById('compose-modal-count'), document.getElementById('compose-modal-submit')));
@@ -250,13 +274,73 @@ document.querySelector('.edit-profile').addEventListener('click', () => { const 
 document.getElementById('close-edit-profile-btn').addEventListener('click', () => document.getElementById('edit-profile-modal').classList.add('hidden'));
 document.getElementById('edit-profile-modal').addEventListener('click', (event) => { if (event.target.id === 'edit-profile-modal') event.currentTarget.classList.add('hidden'); });
 document.getElementById('edit-profile-bio').addEventListener('input', (event) => { document.getElementById('edit-profile-count').textContent = 160 - event.target.value.length; });
-document.getElementById('edit-profile-form').addEventListener('submit', async (event) => { event.preventDefault(); const name = document.getElementById('edit-profile-name').value.trim(); const username = document.getElementById('edit-profile-username').value.trim(); const bio = document.getElementById('edit-profile-bio').value.trim(); const error = document.getElementById('edit-profile-error'); const button = document.getElementById('save-profile-btn'); if (name.length < 2) { error.textContent = 'Name must be at least 2 characters.'; return; } if (!/^@?[a-zA-Z0-9_.]{2,30}$/.test(username)) { error.textContent = 'Use 2–30 letters, numbers, underscores, or dots.'; return; } if (bio.length > 160) { error.textContent = 'Bio cannot exceed 160 characters.'; return; } button.disabled = true; button.textContent = 'Saving...'; try { const updated = await apiRequest('/users/me', { method: 'PATCH', body: JSON.stringify({ name, username, bio }) }); setCurrentUser({ ...getCurrentUser(), ...updated }); activeProfileUsername = updated.username; document.getElementById('sidebar-name').textContent = updated.name; document.getElementById('sidebar-handle').textContent = `@${updated.username}`; document.getElementById('sidebar-avatar').textContent = updated.name.charAt(0).toUpperCase(); document.getElementById('composer-avatar').textContent = updated.name.charAt(0).toUpperCase(); document.getElementById('edit-profile-modal').classList.add('hidden'); showToast('Profile updated'); loadProfile(updated.username); } catch (apiError) { error.textContent = apiError.message; } finally { button.disabled = false; button.textContent = 'Save changes'; } });
+document.getElementById('edit-profile-form').addEventListener('submit', async (event) => { event.preventDefault(); const name = document.getElementById('edit-profile-name').value.trim(); const username = document.getElementById('edit-profile-username').value.trim(); const bio = document.getElementById('edit-profile-bio').value.trim(); const error = document.getElementById('edit-profile-error'); const button = document.getElementById('save-profile-btn'); if (name.length < 2) { error.textContent = 'Name must be at least 2 characters.'; return; } if (!/^@?[a-zA-Z0-9_.]{2,30}$/.test(username)) { error.textContent = 'Use 2–30 letters, numbers, underscores, or dots.'; return; } if (bio.length > 160) { error.textContent = 'Bio cannot exceed 160 characters.'; return; } button.disabled = true; button.textContent = 'Saving...'; try { const updated = await apiRequest('/users/me', { method: 'PATCH', body: JSON.stringify({ name, username, bio }) }); const currentUser = { ...getCurrentUser(), ...updated }; setCurrentUser(currentUser); activeProfileUsername = updated.username; document.getElementById('sidebar-name').textContent = updated.name; document.getElementById('sidebar-handle').textContent = `@${updated.username}`; updateCurrentUserAvatars(currentUser); document.getElementById('edit-profile-modal').classList.add('hidden'); showToast('Profile updated'); loadProfile(updated.username); } catch (apiError) { error.textContent = apiError.message; } finally { button.disabled = false; button.textContent = 'Save changes'; } });
 // Unified follow button click delegation for sidebar, explore, and profile view
 document.addEventListener('click', (event) => { const follow = event.target.closest('.follow-btn, #profile-follow-btn'); if (follow) toggleFollow(follow); });
 document.querySelectorAll('.tool-button:not(#add-media-btn):not(#modal-add-media-btn):not(.emoji-picker-trigger)').forEach((button) => button.addEventListener('click', () => showToast(`${button.title || 'This'} is not available in this demo yet.`)));
 document.getElementById('more-display-btn')?.addEventListener('click', openDisplayModal);
+document.getElementById('more-account-btn')?.addEventListener('click', () => {
+  activeProfileUsername = getCurrentUser().username;
+  activateView('profile');
+});
 document.getElementById('more-privacy-btn')?.addEventListener('click', () => activateView('privacy'));
 document.getElementById('more-help-btn')?.addEventListener('click', () => activateView('help'));
+let pendingAvatar = null;
+function closeAvatarModal() {
+  pendingAvatar = null;
+  document.getElementById('avatar-file-input').value = '';
+  document.getElementById('avatar-error').textContent = '';
+  document.getElementById('avatar-modal').classList.add('hidden');
+}
+function openAvatarModal() {
+  const user = getCurrentUser();
+  document.getElementById('avatar-preview').innerHTML = avatarMarkup(user);
+  document.getElementById('avatar-error').textContent = '';
+  document.getElementById('save-avatar-btn').disabled = true;
+  document.getElementById('avatar-modal').classList.remove('hidden');
+}
+document.getElementById('sidebar-avatar')?.addEventListener('click', openAvatarModal);
+document.getElementById('close-avatar-btn')?.addEventListener('click', closeAvatarModal);
+document.getElementById('cancel-avatar-btn')?.addEventListener('click', closeAvatarModal);
+document.getElementById('avatar-modal')?.addEventListener('click', (event) => { if (event.target.id === 'avatar-modal') closeAvatarModal(); });
+document.getElementById('choose-avatar-btn')?.addEventListener('click', () => document.getElementById('avatar-file-input').click());
+document.getElementById('avatar-file-input')?.addEventListener('change', (event) => {
+  const file = event.target.files?.[0];
+  const error = document.getElementById('avatar-error');
+  error.textContent = '';
+  pendingAvatar = null;
+  if (!file) return;
+  if (!['image/jpeg', 'image/png', 'image/gif', 'image/webp'].includes(file.type)) { error.textContent = 'Choose a JPG, PNG, GIF, or WebP image.'; return; }
+  if (file.size > 5 * 1024 * 1024) { error.textContent = 'Profile photos must be 5 MB or smaller.'; return; }
+  const reader = new FileReader();
+  reader.onload = () => {
+    pendingAvatar = { fileData: reader.result, fileName: file.name };
+    document.getElementById('avatar-preview').innerHTML = `<img src="${reader.result}" alt="Selected profile photo preview">`;
+    document.getElementById('save-avatar-btn').disabled = false;
+  };
+  reader.readAsDataURL(file);
+});
+document.getElementById('avatar-form')?.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (!pendingAvatar) return;
+  const button = document.getElementById('save-avatar-btn');
+  const error = document.getElementById('avatar-error');
+  button.disabled = true; button.textContent = 'Saving...'; error.textContent = '';
+  try {
+    const upload = await apiRequest('/upload', { method: 'POST', body: JSON.stringify({ ...pendingAvatar, mediaType: 'image' }) });
+    const updated = await apiRequest('/users/me', { method: 'PATCH', body: JSON.stringify({ avatarUrl: upload.url }) });
+    const user = { ...getCurrentUser(), ...updated };
+    setCurrentUser(user);
+    updateCurrentUserAvatars(user);
+    closeAvatarModal();
+    loadFeed(feedQuery, currentFeedType);
+    showToast('Profile photo updated');
+  } catch (apiError) {
+    error.textContent = apiError.message;
+  } finally {
+    button.disabled = false; button.textContent = 'Save photo';
+  }
+});
 document.getElementById('privacy-back-btn')?.addEventListener('click', () => activateView('more'));
 document.getElementById('help-back-btn')?.addEventListener('click', () => activateView('more'));
 
@@ -268,15 +352,17 @@ document.getElementById('reply-modal').addEventListener('click', (event) => { if
 document.addEventListener('click', (event) => { const retry = event.target.closest('[data-retry-replies]'); if (retry) openReplyModal(retry.dataset.retryReplies); });
 document.querySelectorAll('[data-share-action]').forEach((button) => button.addEventListener('click', () => shareTweet(button.dataset.shareAction, document.getElementById('share-menu').dataset.tweetId)));
 document.addEventListener('click', (event) => { const menu = document.getElementById('share-menu'); if (!event.target.closest('.share-action') && !event.target.closest('#share-menu')) menu.classList.add('hidden'); });
-document.addEventListener('click', (event) => { const retry = event.target.closest('[data-retry]'); if (retry) { if (retry.dataset.retry === 'feed') loadFeed(); else if (retry.dataset.retry === 'explore') searchExplore(exploreQuery); else if (retry.dataset.retry === 'notifications') loadNotifications(); else if (retry.dataset.retry === 'following') loadFollowingList(); else loadBookmarks(); } });
+document.addEventListener('click', (event) => { const retry = event.target.closest('[data-retry]'); if (retry) { if (retry.dataset.retry === 'feed') loadFeed(); else if (retry.dataset.retry === 'explore') searchExplore(exploreQuery); else if (retry.dataset.retry === 'notifications') loadNotifications(); else if (retry.dataset.retry === 'following') loadFollowingList(); else if (retry.dataset.retry === 'followers') loadFollowersList(); else loadBookmarks(); } });
 
 document.querySelectorAll('.tab:not(.feed-tabs .tab)').forEach((tab) => tab.addEventListener('click', () => { tab.parentElement.querySelectorAll('.tab').forEach((item) => item.classList.remove('active')); tab.classList.add('active'); }));
 document.querySelectorAll('.feed-tabs .tab').forEach((tab) => tab.addEventListener('click', () => { tab.parentElement.querySelectorAll('.tab').forEach((item) => item.classList.remove('active')); tab.classList.add('active'); const feedType = tab.dataset.feedType || (tab.textContent.trim().toLowerCase() === 'following' ? 'following' : 'for-you'); loadFeed(feedQuery, feedType); }));
 document.querySelectorAll('[data-profile-tab]').forEach((tab) => tab.addEventListener('click', () => { document.querySelectorAll('[data-profile-tab]').forEach((item) => item.classList.remove('active')); tab.classList.add('active'); renderProfileTab(tab.dataset.profileTab); }));
 document.addEventListener('click', (event) => { const profileLink = event.target.closest('[data-profile-username]'); if (!profileLink) return; event.preventDefault(); document.getElementById('following-list-modal')?.classList.add('hidden'); activeProfileUsername = profileLink.dataset.profileUsername; activateView('profile'); });
 document.getElementById('profile-following-list-btn').addEventListener('click', () => {
-  document.getElementById('following-list-modal').classList.remove('hidden');
-  loadFollowingList();
+  openUserList('following');
+});
+document.getElementById('profile-followers-list-btn').addEventListener('click', () => {
+  openUserList('followers');
 });
 document.getElementById('close-following-list-btn').addEventListener('click', () => {
   document.getElementById('following-list-modal').classList.add('hidden');
@@ -524,6 +610,7 @@ async function toggleFollow(button) {
     following: candidate.classList.contains('following'),
   }));
   const followerCount = document.getElementById('profile-follower-count');
+  const followerCountStatic = document.getElementById('profile-follower-count-static')?.querySelector('strong');
   const previousCount = followerCount ? Number(followerCount.textContent || 0) : null;
   const followingCount = document.getElementById('profile-following-count');
   const currentUser = getCurrentUser();
@@ -534,7 +621,11 @@ async function toggleFollow(button) {
     candidate.textContent = wasFollowing ? 'Follow' : 'Following';
     candidate.classList.toggle('following', !wasFollowing);
   });
-  if (followerCount && button.id === 'profile-follow-btn') followerCount.textContent = Math.max(0, previousCount + (wasFollowing ? -1 : 1));
+  if (followerCount && button.id === 'profile-follow-btn') {
+    const optimisticCount = Math.max(0, previousCount + (wasFollowing ? -1 : 1));
+    followerCount.textContent = optimisticCount;
+    if (followerCountStatic) followerCountStatic.textContent = optimisticCount;
+  }
   try {
     const result = await apiRequest(`/users/${encodeURIComponent(username)}/follow`, {
       method: 'POST',
@@ -544,21 +635,42 @@ async function toggleFollow(button) {
       candidate.textContent = result.following ? 'Following' : 'Follow';
       candidate.classList.toggle('following', result.following);
     });
-    if (followerCount && button.id === 'profile-follow-btn') followerCount.textContent = result.followerCount;
+    if (followerCount && button.id === 'profile-follow-btn') {
+      followerCount.textContent = result.followerCount;
+      if (followerCountStatic) followerCountStatic.textContent = result.followerCount;
+    }
     if (isOwnProfileOpen) followingCount.textContent = result.followingCount;
     if (currentFeedType === 'following') loadFeed(feedQuery, 'following');
-    if (!document.getElementById('following-list-modal').classList.contains('hidden')) loadFollowingList();
+    const listModal = document.getElementById('following-list-modal');
+    if (!listModal.classList.contains('hidden')) {
+      if (listModal.dataset.listType === 'followers') loadFollowersList();
+      else loadFollowingList();
+    }
     showToast(result.following ? `Following @${username.replace(/^@/, '')}` : 'Unfollowed');
   } catch (error) {
     previousButtons.forEach(({ button: candidate, text, following }) => {
       candidate.textContent = text;
       candidate.classList.toggle('following', following);
     });
-    if (followerCount && button.id === 'profile-follow-btn') followerCount.textContent = previousCount;
+    if (followerCount && button.id === 'profile-follow-btn') {
+      followerCount.textContent = previousCount;
+      if (followerCountStatic) followerCountStatic.textContent = previousCount;
+    }
     showToast(error.message);
   } finally {
     relatedButtons.forEach((candidate) => { candidate.disabled = false; });
   }
+}
+
+function openUserList(type) {
+  const modal = document.getElementById('following-list-modal');
+  const title = type === 'followers' ? 'Followers' : 'Following';
+  modal.dataset.listType = type;
+  document.getElementById('following-list-title').textContent = title;
+  document.getElementById('close-following-list-btn').setAttribute('aria-label', `Close ${title.toLowerCase()} list`);
+  modal.classList.remove('hidden');
+  if (type === 'followers') loadFollowersList();
+  else loadFollowingList();
 }
 
 async function loadFollowingList() {
@@ -571,6 +683,24 @@ async function loadFollowingList() {
       : '<div class="empty-state"><span>👥</span><h3>You are not following anyone yet</h3><p>Follow accounts to see them here.</p></div>';
   } catch (error) {
     container.innerHTML = `<p class="empty">${escapeHtml(error.message)}<br><button type="button" class="retry-btn" data-retry="following">Retry</button></p>`;
+  }
+}
+
+async function loadFollowersList() {
+  const container = document.getElementById('following-list-content');
+  container.innerHTML = '<p class="loading">Loading followers...</p>';
+  try {
+    const users = await apiRequest('/users/me/followers');
+    if (!Array.isArray(users) || users.some((user) =>
+      !user || typeof user.name !== 'string' || typeof user.username !== 'string'
+    )) {
+      throw new Error('The server returned an invalid followers list. Please retry.');
+    }
+    container.innerHTML = users.length
+      ? users.map((user) => `<div class="suggestion"><div class="avatar">${avatarLetter(user.name)}</div><div><button class="profile-link" data-profile-username="${escapeHtml(user.username)}"><strong>${escapeHtml(user.name)}</strong><small>@${escapeHtml(user.username.replace(/^@/, ''))}</small></button></div></div>`).join('')
+      : '<p class="empty">No followers yet</p>';
+  } catch (error) {
+    container.innerHTML = `<p class="empty">${escapeHtml(error.message)}<br><button type="button" class="retry-btn" data-retry="followers">Retry</button></p>`;
   }
 }
 
@@ -1109,16 +1239,67 @@ const DEFAULT_DISPLAY = {
   accent: 'blue',
 };
 
+const FONT_SIZE_META = {
+  small: { label: 'Small', fill: '0%' },
+  medium: { label: 'Default', fill: '50%' },
+  large: { label: 'Large', fill: '100%' },
+};
+
 let currentDisplaySettings = { ...DEFAULT_DISPLAY };
 let previewDisplaySettings = { ...DEFAULT_DISPLAY };
 
+function normalizeFontSize(size) {
+  return Object.prototype.hasOwnProperty.call(FONT_SIZE_META, size) ? size : DEFAULT_DISPLAY.fontSize;
+}
+
 function applyDisplayAttributes(settings) {
+  const fontSize = normalizeFontSize(settings.fontSize);
   document.documentElement.setAttribute('data-theme', settings.theme);
-  document.documentElement.setAttribute('data-font-size', settings.fontSize);
+  document.documentElement.setAttribute('data-font-size', fontSize);
   document.documentElement.setAttribute('data-accent', settings.accent);
 }
 
+function renderDisplayPreview(tweet) {
+  const avatarEl = document.getElementById('display-preview-avatar');
+  const nameEl = document.getElementById('display-preview-name');
+  const usernameEl = document.getElementById('display-preview-username');
+  const timeEl = document.getElementById('display-preview-time');
+  const contentEl = document.getElementById('display-preview-content');
+  const repliesEl = document.getElementById('display-preview-replies');
+  const repostsEl = document.getElementById('display-preview-reposts');
+  const likesEl = document.getElementById('display-preview-likes');
+  if (!nameEl || !contentEl) return;
+
+  if (tweet && tweet.author) {
+    const cleanHandle = String(tweet.author.username || 'user').replace(/^@/, '');
+    if (avatarEl) avatarEl.innerHTML = avatarMarkup(tweet.author);
+    nameEl.textContent = tweet.author.name || cleanHandle;
+    if (usernameEl) usernameEl.textContent = `@${cleanHandle}`;
+    if (timeEl) timeEl.textContent = tweet.createdAt ? `· ${timeAgo(tweet.createdAt)}` : '· now';
+    contentEl.innerHTML = tweet.content
+      ? formatTweetContent(tweet.content)
+      : (tweet.mediaUrl ? 'Shared a media post' : '');
+    if (repliesEl) repliesEl.textContent = String(tweet.replyCount || 0);
+    if (repostsEl) repostsEl.textContent = String(tweet.repostCount || 0);
+    if (likesEl) likesEl.textContent = String(tweet.likeCount || 0);
+    return;
+  }
+
+  const user = getCurrentUser();
+  const cleanHandle = String(user?.username || 'user').replace(/^@/, '');
+  if (avatarEl) avatarEl.innerHTML = user ? avatarMarkup(user) : 'U';
+  nameEl.textContent = user?.name || cleanHandle;
+  if (usernameEl) usernameEl.textContent = `@${cleanHandle}`;
+  if (timeEl) timeEl.textContent = '· now';
+  contentEl.textContent = user?.bio || 'No posts yet. Publish a post to preview your real feed appearance here.';
+  if (repliesEl) repliesEl.textContent = '0';
+  if (repostsEl) repostsEl.textContent = '0';
+  if (likesEl) likesEl.textContent = '0';
+}
+
 function syncDisplayModalUI(settings) {
+  const fontSize = normalizeFontSize(settings.fontSize);
+
   // Sync Theme Radios & Cards
   document.querySelectorAll('.theme-card').forEach((card) => {
     const isSelected = card.dataset.theme === settings.theme;
@@ -1127,12 +1308,19 @@ function syncDisplayModalUI(settings) {
     if (radio) radio.checked = isSelected;
   });
 
-  // Sync Font Size Steps
+  // Sync Font Size Steps, Labels & Fill
   document.querySelectorAll('.font-size-step').forEach((step) => {
-    const isSelected = step.dataset.size === settings.fontSize;
+    const isSelected = step.dataset.size === fontSize;
     step.classList.toggle('active', isSelected);
     step.setAttribute('aria-checked', String(isSelected));
   });
+  document.querySelectorAll('.font-size-label[data-size]').forEach((label) => {
+    label.classList.toggle('active', label.dataset.size === fontSize);
+  });
+  const valueLabel = document.getElementById('font-size-value-label');
+  if (valueLabel) valueLabel.textContent = FONT_SIZE_META[fontSize].label;
+  const fill = document.getElementById('font-size-fill');
+  if (fill) fill.style.width = FONT_SIZE_META[fontSize].fill;
 
   // Sync Color Swatches
   document.querySelectorAll('.color-swatch').forEach((swatch) => {
@@ -1147,7 +1335,11 @@ function loadInitialDisplaySettings() {
     const raw = localStorage.getItem('twittr_display_settings');
     if (raw) {
       const parsed = JSON.parse(raw);
-      currentDisplaySettings = { ...DEFAULT_DISPLAY, ...parsed };
+      currentDisplaySettings = {
+        ...DEFAULT_DISPLAY,
+        ...parsed,
+        fontSize: normalizeFontSize(parsed?.fontSize),
+      };
     }
   } catch {
     currentDisplaySettings = { ...DEFAULT_DISPLAY };
@@ -1156,11 +1348,22 @@ function loadInitialDisplaySettings() {
   applyDisplayAttributes(currentDisplaySettings);
 }
 
-function openDisplayModal() {
+async function openDisplayModal() {
   previewDisplaySettings = { ...currentDisplaySettings };
   syncDisplayModalUI(previewDisplaySettings);
   applyDisplayAttributes(previewDisplaySettings);
+  renderDisplayPreview(window.latestFeedTweet || null);
   document.getElementById('display-modal')?.classList.remove('hidden');
+
+  if (!getToken()) return;
+  try {
+    const data = await apiRequest('/tweets?page=1&limit=1&type=for-you');
+    const latest = Array.isArray(data?.tweets) ? data.tweets[0] : (Array.isArray(data) ? data[0] : null);
+    if (latest) {
+      window.latestFeedTweet = latest;
+      renderDisplayPreview(latest);
+    }
+  } catch {}
 }
 
 function closeDisplayModal(save = false) {
@@ -1179,6 +1382,13 @@ function closeDisplayModal(save = false) {
   document.getElementById('display-modal')?.classList.add('hidden');
 }
 
+function setPreviewFontSize(size) {
+  const nextSize = normalizeFontSize(size);
+  previewDisplaySettings.fontSize = nextSize;
+  syncDisplayModalUI(previewDisplaySettings);
+  applyDisplayAttributes(previewDisplaySettings);
+}
+
 function setupDisplayEventListeners() {
   // Theme card selection
   document.querySelectorAll('.theme-card').forEach((card) => {
@@ -1191,15 +1401,24 @@ function setupDisplayEventListeners() {
     });
   });
 
-  // Font size step selection
-  document.querySelectorAll('.font-size-step').forEach((step) => {
-    step.addEventListener('click', () => {
-      const size = step.dataset.size;
+  // Font size step & Aa label selection
+  document.querySelectorAll('.font-size-step, .font-size-label[data-size]').forEach((control) => {
+    control.addEventListener('click', (event) => {
+      event.stopPropagation();
+      const size = control.dataset.size;
       if (!size) return;
-      previewDisplaySettings.fontSize = size;
-      syncDisplayModalUI(previewDisplaySettings);
-      applyDisplayAttributes(previewDisplaySettings);
+      setPreviewFontSize(size);
     });
+  });
+
+  // Clicking anywhere along the font size track snaps to nearest size
+  document.querySelector('.font-size-track')?.addEventListener('click', (event) => {
+    if (event.target.closest('.font-size-step')) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    if (!rect.width) return;
+    const ratio = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+    const size = ratio < 0.33 ? 'small' : ratio < 0.67 ? 'medium' : 'large';
+    setPreviewFontSize(size);
   });
 
   // Accent color swatch selection
@@ -1440,7 +1659,7 @@ const HELP_ARTICLES = [
   {
     category: 'account',
     title: 'How do I sign out safely?',
-    body: 'Click your profile chip at the bottom of the desktop sidebar and select Log out, or clear your session from your browser settings. This removes all stored authentication tokens.',
+    body: 'On desktop, click your profile chip at the bottom of the sidebar and select Log out. On mobile, open More from the bottom navigation and select Log out. This removes all stored authentication tokens.',
   },
   {
     category: 'posting',
@@ -1590,13 +1809,23 @@ window.addEventListener('DOMContentLoaded', async () => {
   setupPrivacyEventListeners();
   setupHelpCenterEventListeners();
 
-  if (!getToken() || !getCurrentUser()) return;
+  if (!getToken()) return;
   try {
     const user = await apiRequest('/auth/me');
     setCurrentUser(user);
     enterApp();
   } catch (error) {
-    clearToken();
-    showToast('Your session expired. Please sign in again.');
+    // apiRequest clears the stored credentials only for a rejected (401) token.
+    // A network/server outage must not sign a user out of their saved session.
+    if (!getToken()) {
+      showToast('Your session expired. Please sign in again.');
+      return;
+    }
+    if (getCurrentUser()) {
+      enterApp();
+      showToast('Using your saved session. We will reconnect when the server is available.');
+    } else {
+      showToast('Unable to restore your saved session. Check your connection and try again.');
+    }
   }
 });

@@ -7,6 +7,7 @@ const userSchema = new mongoose.Schema({
   email:                 { type: String, required: true, unique: true, lowercase: true, trim: true },
   password:              { type: String, required: true },
   bio:                   { type: String, default: '' },
+  avatarUrl:             { type: String, default: '' },
   followers:             { type: [String], default: [] },
   following:             { type: [String], default: [] },
   bookmarks:             { type: [String], default: [] },

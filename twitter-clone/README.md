@@ -2,7 +2,7 @@
 
 A minimal but fully functional Twitter/X clone:
 
-- **Backend:** Node.js + Express, JWT authentication, bcrypt password hashing, JSON-file storage (no database server to install).
+- **Backend:** Node.js + Express, JWT authentication, bcrypt password hashing, MongoDB storage via Mongoose.
 - **Frontend:** Plain HTML, CSS, and JavaScript (no frameworks, no build step).
 
 ## Features
@@ -22,8 +22,7 @@ twitter-clone/
 ├── backend/
 │   ├── server.js            # Express app entry point
 │   ├── package.json
-│   ├── data/
-│   │   └── db.json          # JSON "database" (users + tweets)
+│   ├── models/             # Mongoose schemas
 │   ├── middleware/
 │   │   └── auth.js          # JWT verification middleware
 │   ├── routes/
@@ -31,7 +30,7 @@ twitter-clone/
 │   │   ├── tweets.js        # /api/tweets ...
 │   │   └── users.js         # /api/users/:username
 │   └── utils/
-│       └── db.js            # readDB() / writeDB() helpers
+│       └── database.js      # MongoDB connection
 └── frontend/
     ├── index.html
     ├── css/
@@ -45,24 +44,18 @@ twitter-clone/
 
 ## Setup & running it
 
-You'll need [Node.js](https://nodejs.org) (v18+ recommended) installed.
+Install Node.js 20.19.0 or newer and prepare a MongoDB database.
 
-1. **Unzip the project** and open a terminal in the `twitter-clone` folder.
+1. From the repository root, open the backend directory and install its locked dependencies.
 
-2. **Install backend dependencies:**
-   ```bash
-   cd backend
-   npm install
+   ```powershell
+   cd twitter-clone/backend
+   npm ci
    ```
 
-3. **Start the server:**
-   ```bash
-   npm start
-   ```
-   For auto-restart on file changes during development, use instead:
-   ```bash
-   npm run dev
-   ```
+2. For a new checkout, copy `.env.example` to `.env`. Set `MONGODB_URI` to your database connection string and `JWT_SECRET` to a long random secret. Keep your existing `.env` if you already configured one.
+
+3. Run `npm start`, or `npm run dev` for automatic restarts. To use another port, set `PORT` in `.env` and open that port in your browser (for example, 3100). Ports 4173 and 5500 are reserved for standalone frontend previews that call the backend on 3000.
 
 4. **Open the app:** go to [http://localhost:3000](http://localhost:3000) in your browser. Express serves the frontend automatically — there's no separate frontend server to run.
 
@@ -70,7 +63,7 @@ You'll need [Node.js](https://nodejs.org) (v18+ recommended) installed.
 
 ## How it works
 
-- **Data storage:** `backend/data/db.json` acts as the database. It's read and rewritten on every request (`utils/db.js`). This is intentionally simple so you can open the file and see your data — swap it for a real database (e.g. PostgreSQL, MongoDB) later without changing the frontend at all, since the API contract stays the same.
+- Mongoose models in `backend/models` persist application data in MongoDB.
 - **Auth:** `POST /api/auth/register` and `/login` return a JWT. The frontend stores it in `localStorage` and sends it as `Authorization: Bearer <token>` on every authenticated request. `middleware/auth.js` verifies it on the server.
 - **API endpoints:**
   | Method | Endpoint | Auth? | Description |
@@ -81,10 +74,8 @@ You'll need [Node.js](https://nodejs.org) (v18+ recommended) installed.
   | POST | `/api/tweets` | Yes | Post a tweet |
   | DELETE | `/api/tweets/:id` | Yes (owner) | Delete a tweet |
   | POST | `/api/tweets/:id/like` | Yes | Toggle like |
-  | GET | `/api/users/:username` | No | Get a profile + their tweets |
+  | GET | `/api/users/:username` | Yes | Get a profile + their tweets |
 
-## Notes & next steps
+## API tests
 
-- Set `JWT_SECRET` in the environment; the backend does not provide a fallback and refuses to start without it.
-- There's no image/media upload, retweets, replies, or follower graph yet — the structure (separate routes, a clean data layer) makes it straightforward to add them.
-- Swapping the JSON file for a real database only requires changing `utils/db.js` and the route files that call `readDB`/`writeDB` — the frontend and API shape wouldn't need to change.
+Run `npm test` inside `backend` with a local MongoDB server running. To use another test server, set `TEST_MONGODB_URI` to its connection string. The suite needs permission to create and remove its own uniquely named database. It starts the HTTP server on an available loopback port, creates two fixture users, and drops that run’s database during teardown.

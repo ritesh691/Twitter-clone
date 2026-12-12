@@ -13,22 +13,23 @@
         const raw = localStorage.getItem('twittr_display_settings');
         if (raw) {
           const cfg = JSON.parse(raw);
-          if (cfg.theme) document.documentElement.setAttribute('daa-theme', cfg.theme);
-          if (cfg.fontSize) document.documentElement.setAttribute('data-font-size', cfg.fontSize);
+          if (cfg.theme) document.documentElement.setAttribute('data-theme', cfg.theme);
+          if (['small', 'medium', 'large'].includes(cfg.fontSize)) {
+            document.documentElement.setAttribute('data-font-size', cfg.fontSize);
+          }
           if (cfg.accent) document.documentElement.setAttribute('data-accent', cfg.accent);
         }
       } catch (e) { }
     })();
   </script>
   <script>
-    const localFrontendHost = window.location.protocol === 'http:' &&
-      (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
-    const vercelFrontendHost = window.location.hostname.endsWith('.vercel.app');
-    window.API_BASE_URL = localFrontendHost
-      ? `${window.location.protocol}//${window.location.hostname}:3000`
-      : vercelFrontendHost
-        ? ''
-        : 'https://twitter-clone-backend-0ulc.onrender.com';
+    const localPreview = ['localhost', '127.0.0.1'].includes(location.hostname) &&
+      ['4173', '5500'].includes(location.port) && location.protocol === 'http:';
+    const nativeApp = window.Capacitor?.isNativePlatform?.() ||
+      location.protocol === 'capacitor:' || (location.protocol === 'https:' && location.hostname === 'localhost');
+    window.API_BASE_URL ??= nativeApp
+      ? 'https://twitter-clone-backend-0ulc.onrender.com'
+      : localPreview ? location.protocol + '//' + location.hostname + ':3000' : '';
   </script>
 </head>
 
@@ -47,7 +48,7 @@
         <input type="password" id="login-password" placeholder="Your password" autocomplete="current-password" />
         <p class="error-msg" id="login-error" role="alert"></p>
         <button id="login-btn" class="btn-primary" type="submit">Sign in</button>
-        <a href="#" id="show-forgot-password" class="forgot-link">Forgot password?</a>
+        <a href="#" id="show-forgot-password" class="forgot-link">Change password</a>
         <p class="switch-auth">New to Twittr? <a href="#" id="show-register">Create account</a></p>
       </form>
 
@@ -72,11 +73,13 @@
       </form>
 
       <form id="forgot-password-form" class="auth-form hidden" novalidate>
-        <h2>Reset password</h2>
-        <p class="auth-subtitle">Enter your username or email and your new password.</p>
+        <h2>Change password</h2>
+        <p class="auth-subtitle">Confirm your current password to choose a new one.</p>
 
         <label for="forgot-username">Username or email</label>
         <input type="text" id="forgot-username" placeholder="Your username or email" autocomplete="username" />
+        <label for="change-current-password">Current password</label>
+        <input type="password" id="change-current-password" autocomplete="current-password" required />
         <label for="forgot-new-password">New password</label>
         <input type="password" id="forgot-new-password" placeholder="At least 6 characters"
           autocomplete="new-password" />
@@ -85,7 +88,7 @@
           autocomplete="new-password" />
         <p class="error-msg" id="forgot-error" role="alert"></p>
         <p class="success-msg" id="forgot-success" role="status"></p>
-        <button id="forgot-btn" class="btn-primary" type="submit">Reset password</button>
+        <button id="forgot-btn" class="btn-primary" type="submit">Change password</button>
         <p class="switch-auth"><a href="#" id="show-login-from-forgot">Back to Sign in</a></p>
       </form>
     </section>
@@ -116,15 +119,16 @@
         <a href="#" class="nav-item" data-view="profile"><span class="nav-icon"
             aria-hidden="true">◎</span><span>Profile</span></a>
         <a href="#" class="nav-item" data-view="more"><span class="nav-icon"
-            aria-hidden="true">•••</span><span>More</span></a>
+            aria-hidden="true">⚙</span><span>Settings</span></a>
       </nav>
       <button id="sidebar-post-btn" class="btn-primary post-cta">Post</button>
-      <button id="logout-btn" class="profile-chip" title="Account menu" aria-haspopup="dialog">
-        <span class="avatar" id="sidebar-avatar">U</span>
-        <span class="profile-chip-copy"><strong id="sidebar-name">User</strong><small
-            id="sidebar-handle">@user</small></span>
-        <span class="more-dots" aria-hidden="true">•••</span>
-      </button>
+      <div class="profile-chip">
+        <button id="sidebar-avatar" class="avatar sidebar-avatar" type="button" title="Change profile photo" aria-label="Change profile photo">U</button>
+        <button id="logout-btn" class="profile-account-trigger" type="button" title="Account menu" aria-haspopup="dialog">
+          <span class="profile-chip-copy"><strong id="sidebar-name">User</strong><small id="sidebar-handle">@user</small></span>
+          <span class="more-dots" aria-hidden="true">•••</span>
+        </button>
+      </div>
     </aside>
 
     <main class="main-feed">
@@ -463,8 +467,10 @@
           <p id="profile-bio" class="profile-bio">Building in public and sharing the journey.</p>
           <div class="profile-meta"><span>◷ Joined <strong id="profile-join-date">-</strong></span><button
               id="profile-following-list-btn" class="profile-following-trigger hidden" type="button"
-              aria-haspopup="dialog"><strong id="profile-following-count">0</strong> Following</button><span><strong
-                id="profile-follower-count">0</strong> Followers</span></div>
+              aria-haspopup="dialog"><strong id="profile-following-count">0</strong> Following</button><button
+              id="profile-followers-list-btn" class="profile-following-trigger hidden" type="button"
+              aria-haspopup="dialog"><strong id="profile-follower-count">0</strong> Followers</button><span
+              id="profile-follower-count-static"><strong>0</strong> Followers</span></div>
         </div>
         <div class="profile-tabs"><button class="tab active" data-profile-tab="posts">Posts</button><button class="tab"
             data-profile-tab="replies">Replies</button><button class="tab"
@@ -474,12 +480,18 @@
 
       <section id="more-view" class="view-section hidden">
         <div class="section-intro compact"><span class="eyebrow">SETTINGS</span>
-          <h1>More</h1>
+          <h1>Settings</h1>
+          <p class="muted">Manage your account, privacy, and display preferences.</p>
         </div>
         <div class="settings-list">
+          <button id="more-account-btn" type="button">
+            <span>◎</span>
+            <div><strong>Account</strong><small>Profile, photo, and account details</small></div>
+            <b>›</b>
+          </button>
           <button id="more-display-btn" type="button" aria-haspopup="dialog">
             <span>◐</span>
-            <div><strong>Display</strong><small>Customize how Twittr looks</small></div>
+            <div><strong>Accessibility and display</strong><small>Theme, color, and text size</small></div>
             <b>›</b>
           </button>
           <button id="more-privacy-btn" type="button">
@@ -490,6 +502,11 @@
           <button id="more-help-btn" type="button">
             <span>?</span>
             <div><strong>Help Center</strong><small>Find answers and get support</small></div>
+            <b>›</b>
+          </button>
+          <button id="more-logout-btn" class="logout-setting" type="button">
+            <span>↪</span>
+            <div><strong>Log out</strong><small>Sign out of this account on this device</small></div>
             <b>›</b>
           </button>
         </div>
@@ -552,7 +569,7 @@
             </div>
           </div>
 
-          <div class="settings-group">
+          <div id="notification-settings" class="settings-group">
             <h3>Notifications &amp; content</h3>
             <div class="setting-row">
               <div class="setting-copy">
@@ -697,14 +714,14 @@
     </aside>
   </div>
 
-  <nav class="mobile-nav" aria-label="Mobile navigation"><a href="#" class="nav-item active"
+  <nav class="mobile-nav hidden" aria-label="Mobile navigation"><a href="#" class="nav-item active"
       data-view="home">⌂<span>Home</span></a><a href="#" class="nav-item"
       data-view="explore">⌕<span>Explore</span></a><a href="#" class="nav-item"
       data-view="notifications">♧<span>Alerts</span></a><a href="#" class="nav-item"
       data-view="messages">✉<span>Messages</span></a><a href="#" class="nav-item"
       data-view="profile">◎<span>Profile</span></a><a href="#" class="nav-item"
-      data-view="more">•••<span>More</span></a></nav>
-  <button id="mobile-compose-btn" class="mobile-compose-btn" aria-label="Create post">＋</button>
+      data-view="more">⚙<span>Settings</span></a></nav>
+  <button id="mobile-compose-btn" class="mobile-compose-btn hidden" aria-label="Create post">＋</button>
   <div id="compose-modal" class="modal-backdrop hidden">
     <form id="compose-modal-form" class="modal compose-modal" novalidate>
       <button id="close-compose-btn" class="modal-close" type="button" aria-label="Close composer">×</button>
@@ -776,9 +793,21 @@
       <button id="cancel-account-menu-btn" class="menu-action muted-action" type="button">Cancel</button>
     </section>
   </div>
+  <div id="avatar-modal" class="modal-backdrop hidden">
+    <form id="avatar-form" class="modal avatar-modal" novalidate>
+      <button id="close-avatar-btn" class="modal-close" type="button" aria-label="Close profile photo dialog">×</button>
+      <h2>Profile photo</h2>
+      <p class="muted">Choose a JPG, PNG, GIF, or WebP image up to 5 MB.</p>
+      <div id="avatar-preview" class="avatar-preview">U</div>
+      <input id="avatar-file-input" type="file" accept="image/jpeg,image/png,image/gif,image/webp" hidden />
+      <button id="choose-avatar-btn" class="btn-secondary" type="button">Choose photo</button>
+      <p id="avatar-error" class="error-msg" role="alert"></p>
+      <div class="modal-actions"><button id="cancel-avatar-btn" class="btn-secondary" type="button">Cancel</button><button id="save-avatar-btn" class="btn-primary" type="submit" disabled>Save photo</button></div>
+    </form>
+  </div>
   <div id="following-list-modal" class="modal-backdrop hidden">
     <section class="modal following-list-modal" role="dialog" aria-modal="true" aria-labelledby="following-list-title">
-      <button id="close-following-list-btn" class="modal-close" type="button" aria-label="Close following list">×</button>
+      <button id="close-following-list-btn" class="modal-close" type="button" aria-label="Close list">×</button>
       <h2 id="following-list-title">Following</h2>
       <div id="following-list-content" class="following-list-content">
         <p class="loading">Loading following list...</p>
@@ -811,23 +840,22 @@
       <!-- Live Preview Tweet Card -->
       <div class="display-preview-card" aria-label="Display live preview">
         <div class="tweet-top">
-          <div class="avatar"
+          <div class="avatar" id="display-preview-avatar"
             style="background: linear-gradient(145deg, var(--accent), var(--accent-strong)); color: var(--accent-ink);">
-            X</div>
+            U</div>
           <div class="tweet-body">
             <div class="tweet-header">
-              <strong class="tweet-name">Twittr</strong>
-              <span class="tweet-username">@twittr</span>
-              <span class="tweet-time">· now</span>
+              <strong class="tweet-name" id="display-preview-name">User</strong>
+              <span class="tweet-username" id="display-preview-username">@user</span>
+              <span class="tweet-time" id="display-preview-time">· now</span>
             </div>
-            <div class="tweet-content">
-              At the heart of Twittr are short messages — called posts — which may include photos, videos, links, and
-              text.
+            <div class="tweet-content" id="display-preview-content">
+              Loading post preview...
             </div>
             <div class="tweet-actions">
-              <span class="tweet-action">↩ <span>1.2K</span></span>
-              <span class="tweet-action">↻ <span>4.8K</span></span>
-              <span class="tweet-action" style="color: var(--accent);">♥ <span>32.5K</span></span>
+              <span class="tweet-action">↩ <span id="display-preview-replies">0</span></span>
+              <span class="tweet-action">↻ <span id="display-preview-reposts">0</span></span>
+              <span class="tweet-action" style="color: var(--accent);">♥ <span id="display-preview-likes">0</span></span>
               <span class="tweet-action">↗</span>
             </div>
           </div>
@@ -836,10 +864,15 @@
 
       <!-- Font Size Option -->
       <div class="display-section">
-        <span class="display-section-title">Font size</span>
+        <div class="display-section-header">
+          <span class="display-section-title">Font size</span>
+          <span id="font-size-value-label" class="display-size-value">Default</span>
+        </div>
         <div class="font-size-picker">
-          <span class="font-size-label small-label">Aa</span>
+          <button type="button" class="font-size-label small-label" data-size="small" aria-label="Use small font size"
+            title="Small">Aa</button>
           <div class="font-size-track" role="radiogroup" aria-label="Font size">
+            <div class="font-size-fill" id="font-size-fill"></div>
             <button type="button" class="font-size-step" data-size="small" role="radio" aria-checked="false"
               aria-label="Small font size" title="Small"></button>
             <button type="button" class="font-size-step active" data-size="medium" role="radio" aria-checked="true"
@@ -847,7 +880,8 @@
             <button type="button" class="font-size-step" data-size="large" role="radio" aria-checked="false"
               aria-label="Large font size" title="Large"></button>
           </div>
-          <span class="font-size-label large-label">Aa</span>
+          <button type="button" class="font-size-label large-label" data-size="large" aria-label="Use large font size"
+            title="Large">Aa</button>
         </div>
       </div>
 

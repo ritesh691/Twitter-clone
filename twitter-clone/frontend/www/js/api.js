@@ -46,7 +46,10 @@ async function apiRequest(path, options = {}) {
   const data = await res.json().catch(() => null);
 
   if (!res.ok) {
-    if (res.status === 401 && token) clearToken();
+    if (res.status === 401 && token) {
+      clearToken();
+      window.dispatchEvent(new Event('auth:expired'));
+    }
     const serverMessage = data && (data.error || data.message);
     const message = data && data.details
       ? `${serverMessage || 'Request failed'}: ${data.details}`

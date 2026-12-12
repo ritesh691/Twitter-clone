@@ -46,7 +46,10 @@ async function apiRequest(path, options = {}) {
   const data = await res.json().catch(() => null);
 
   if (!res.ok) {
-    if (res.status === 401 && token) clearToken();
+    if (res.status === 401 && token) {
+      clearToken();
+      window.dispatchEvent(new Event('auth:expired'));
+    }
     const serverMessage = data && (data.error || data.message);
     const message = data && data.details
       ? `${serverMessage || 'Request failed'}: ${data.details}`
@@ -62,5 +65,9 @@ async function apiRequest(path, options = {}) {
     if (res.status === 409) throw new Error(message || 'That username is already taken.');
     throw new Error(message || fallback);
   }
-  return data || {};
+  if (data === null) {
+    console.error(`[api invalid response] ${path}`);
+    throw new Error('The server returned an unexpected response. Check that the API endpoint is available.');
+  }
+  return data;
 }

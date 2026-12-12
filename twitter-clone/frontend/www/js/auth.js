@@ -56,6 +56,7 @@ document.getElementById('show-login-from-forgot')?.addEventListener('click', (ev
 document.getElementById('forgot-password-form')?.addEventListener('submit', async (event) => {
   event.preventDefault();
   const username = document.getElementById('forgot-username').value.trim();
+  const currentField = document.getElementById('change-current-password');
   const newPassword = document.getElementById('forgot-new-password').value;
   const confirmPassword = document.getElementById('forgot-confirm-password').value;
   const errorEl = document.getElementById('forgot-error');
@@ -69,6 +70,10 @@ document.getElementById('forgot-password-form')?.addEventListener('submit', asyn
     errorEl.textContent = 'Please enter your username or email.';
     return;
   }
+  if (!currentField.value) {
+    errorEl.textContent = 'Enter your current password.';
+    return;
+  }
   if (!newPassword || newPassword.length < 6) {
     errorEl.textContent = 'Password must be at least 6 characters.';
     return;
@@ -78,14 +83,15 @@ document.getElementById('forgot-password-form')?.addEventListener('submit', asyn
     return;
   }
 
-  setAuthBusy(button, true, 'Reset password');
+  setAuthBusy(button, true, 'Change password');
   try {
-    const data = await apiRequest('/auth/forgot-password', {
+    const data = await apiRequest('/auth/change-password', {
       method: 'POST',
-      body: JSON.stringify({ username, newPassword }),
+      body: JSON.stringify({ username, currentPassword: currentField.value, newPassword }),
     });
 
-    successEl.textContent = data.message || 'Password reset successfully.';
+    currentField.value = '';
+    successEl.textContent = data.message || 'Password changed successfully.';
     document.getElementById('forgot-new-password').value = '';
     document.getElementById('forgot-confirm-password').value = '';
 
@@ -94,12 +100,12 @@ document.getElementById('forgot-password-form')?.addEventListener('submit', asyn
       document.getElementById('login-form').classList.remove('hidden');
       document.getElementById('login-username').value = username;
       document.getElementById('login-password').value = '';
-      showLoginMessage('Password reset successfully. Sign in with your new password.');
+      showLoginMessage('Password changed successfully. Sign in with your new password.');
     }, 1400);
   } catch (error) {
     errorEl.textContent = error.message;
   } finally {
-    setAuthBusy(button, false, 'Reset password');
+    setAuthBusy(button, false, 'Change password');
   }
 });
 
@@ -171,6 +177,14 @@ accountMenu.addEventListener('click', (event) => {
   if (event.target === accountMenu) accountMenu.classList.add('hidden');
 });
 document.getElementById('account-menu-logout-btn').addEventListener('click', () => {
+  if (!window.confirm('Are you sure you want to log out?')) return;
+  clearToken();
+  location.reload();
+});
+
+// The desktop account chip is hidden on phone-sized screens. Keep sign-out
+// available from the mobile More screen as well.
+document.getElementById('more-logout-btn')?.addEventListener('click', () => {
   if (!window.confirm('Are you sure you want to log out?')) return;
   clearToken();
   location.reload();

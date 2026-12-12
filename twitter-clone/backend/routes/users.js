@@ -38,10 +38,12 @@ router.patch('/me', authMiddleware, async (req, res) => {
     const bio      = typeof req.body.bio      === 'string' ? req.body.bio.trim()      : user.bio || '';
     const rawUname = typeof req.body.username === 'string' ? req.body.username.trim() : user.username;
     const username = rawUname.replace(/^@/, '');
+    const avatarUrl = typeof req.body.avatarUrl === 'string' ? req.body.avatarUrl.trim() : user.avatarUrl || '';
 
     if (name.length < 2 || name.length > 80) return res.status(400).json({ error: 'Name must be between 2 and 80 characters' });
     if (bio.length > 160) return res.status(400).json({ error: 'Bio cannot exceed 160 characters' });
     if (!/^([a-zA-Z0-9_.]){2,30}$/.test(username)) return res.status(400).json({ error: 'Username must be 2–30 characters using letters, numbers, underscores, or dots' });
+    if (avatarUrl && (!/^https:\/\//i.test(avatarUrl) || avatarUrl.length > 2048)) return res.status(400).json({ error: 'Profile photo URL must be a valid HTTPS URL' });
 
     const duplicate = await User.findOne({
       _id: { $ne: req.user.id },
@@ -49,9 +51,9 @@ router.patch('/me', authMiddleware, async (req, res) => {
     }).lean();
     if (duplicate) return res.status(409).json({ error: 'Username already taken' });
 
-    user.name = name; user.username = username; user.bio = bio;
+    user.name = name; user.username = username; user.bio = bio; user.avatarUrl = avatarUrl;
     await user.save();
-    res.json({ id: String(user._id), name: user.name, username: user.username, bio: user.bio });
+    res.json({ id: String(user._id), name: user.name, username: user.username, bio: user.bio, avatarUrl: user.avatarUrl || '' });
   } catch (error) {
     console.error('[users:PATCH /me]', error.message);
     res.status(500).json({ error: 'Failed to update profile' });
@@ -76,6 +78,27 @@ router.get('/me/following', authMiddleware, async (req, res) => {
   } catch (error) {
     console.error('[users:GET /me/following]', error.message);
     res.status(500).json({ error: 'Failed to fetch following list' });
+  }
+});
+
+// ── GET /api/users/me/followers ────────────────────────────────────────────────
+router.get('/me/followers', authMiddleware, async (req, res) => {
+  try {
+    const actor = await User.findById(req.user.id).select('followers').lean();
+    if (!actor) return res.status(404).json({ error: 'User not found' });
+
+    const followerIds = uniqueIds(actor.followers);
+    const users = await User.find({ _id: { $in: followerIds } })
+      .select('_id username name')
+      .lean();
+    const usersById = new Map(users.map((user) => [String(user._id), user]));
+    res.json(followerIds.flatMap((id) => {
+      const user = usersById.get(id);
+      return user ? [{ id, username: user.username, name: user.name }] : [];
+    }));
+  } catch (error) {
+    console.error('[users:GET /me/followers]', error.message);
+    res.status(500).json({ error: 'Failed to fetch followers list' });
   }
 });
 
@@ -154,7 +177,7 @@ router.get('/', authMiddleware, async (req, res) => {
     if (actorBlocked.size > 0) filter._id = { $nin: [...actorBlocked] };
 
     const allUsersRaw = await User.find(filter)
-      .select('_id username name bio followers following blockedUsers mutedUsers isPrivate discoverable')
+      .select('_id username name bio avatarUrl followers following blockedUsers mutedUsers isPrivate discoverable')
       .lean();
 
     // Exclude users who have blocked the actor
@@ -174,6 +197,7 @@ router.get('/', authMiddleware, async (req, res) => {
       name: u.name,
       username: u.username,
       bio: u.bio || '',
+      avatarUrl: u.avatarUrl || '',
       followerCount:  uniqueIds(u.followers).length,
       followingCount: uniqueIds(u.following).length,
       isFollowing: Boolean(actor && (actor.following || []).includes(String(u._id))),
@@ -411,7 +435,7 @@ router.get('/:username', authMiddleware, async (req, res) => {
 
     if (isBlockedByTarget) {
       return res.json({
-        id: userId, username: user.username, name: user.name, bio: '',
+        id: userId, username: user.username, name: user.name, bio: '', avatarUrl: user.avatarUrl || '',
         isBlockedByTarget: true, isBlockedByActor: false, isMutedByActor: false,
         followerCount: 0, followingCount: 0, isFollowing: false,
         isPrivate: Boolean(user.isPrivate), isProtected: false,
@@ -442,7 +466,7 @@ router.get('/:username', authMiddleware, async (req, res) => {
     }
 
     res.json({
-      id: userId, username: user.username, name: user.name, bio: user.bio || '',
+      id: userId, username: user.username, name: user.name, bio: user.bio || '', avatarUrl: user.avatarUrl || '',
       followers: user.followers || [], following: user.following || [],
       followerCount: uniqueIds(user.followers).length,
       followingCount: uniqueIds(user.following).length,

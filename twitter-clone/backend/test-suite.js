@@ -1,10 +1,8 @@
-/**
- * Phase 6 — End-to-End API Test Suite
- * Run: node backend/test-suite.js
- * Requires: server running at http://localhost:3000
- */
+const { randomBytes } = require('node:crypto');
+const { once } = require('node:events');
+const mongoose = require('mongoose');
 
-const BASE = 'http://localhost:3000/api';
+let BASE;
 const TEST_USER = { username: `testbot_${Date.now()}`, password: 'TestPass@99', name: 'Test Bot', email: `testbot_${Date.now()}@test.com` };
 
 // ─── helpers ────────────────────────────────────────────────────────────────
@@ -24,6 +22,7 @@ async function req(method, path, body, token) {
 
 // ─── main ────────────────────────────────────────────────────────────────────
 async function run() {
+  let recipientId;
   let token = null;
   let myId   = null;
   let tweetId = null;
@@ -160,18 +159,21 @@ async function run() {
     else ko('PATCH /users/me', `status=${r.status} body=${JSON.stringify(r.body)}`);
   }
 
-  // 3c. Search users — route is GET /api/users?q=... (not /users/search)
+  // Create a second account for the follow and message checks.
   if (token) {
-    const r = await req('GET', '/users?q=ritesh', null, token);
-    if (r.status === 200 && Array.isArray(r.body)) ok(`GET /users?q=ritesh → ${r.body.length} results`);
-    else ko('GET /users?q=ritesh', `status=${r.status} body=${JSON.stringify(r.body)}`);
-  }
-
-  // 3d. Follow an existing migrated user
-  if (token) {
-    const r = await req('POST', '/users/RiteshPras/follow', {}, token);
-    if (r.status === 200) ok('POST /users/:username/follow → followed RiteshPras');
-    else ko('POST /users/:username/follow', `status=${r.status} body=${JSON.stringify(r.body)}`);
+    const peer = { ...TEST_USER, username: 'test_peer', email: 'peer@example.test' };
+    const signup = await req('POST', '/auth/register', peer);
+    recipientId = signup.body?.user?.id;
+    if (!recipientId) throw new Error('Could not create the test recipient');
+    const search = await req('GET', '/users?q=test_peer', null, token);
+    if (search.status === 200 && search.body?.some?.(user => user.username === peer.username)) {
+      ok('Search returns the test recipient');
+    } else {
+      ko('Search returns the test recipient', 'HTTP ' + search.status);
+    }
+    const r = await req('POST', '/users/test_peer/follow', {}, token);
+    if (r.status === 200) ok('Follow test recipient');
+    else ko('Follow test recipient', 'HTTP ' + r.status);
   }
 
   // 3e. Notifications
@@ -191,18 +193,10 @@ async function run() {
     else ko('GET /messages/conversations', `status=${r.status} body=${JSON.stringify(r.body)?.slice(0,120)}`);
   }
 
-  // 4b. Send a message to RiteshPras
-  if (token && myId) {
-    // find RiteshPras id
-    const pu = await req('GET', '/users/RiteshPras', null, token);
-    const targetId = pu.body?._id;
-    if (targetId) {
-      const r = await req('POST', '/messages', { recipientId: targetId, content: 'Hello from Phase 6 test!' }, token);
-      if (r.status === 201 || r.status === 200) ok('POST /messages → sent message');
-      else ko('POST /messages', `status=${r.status} body=${JSON.stringify(r.body)}`);
-    } else {
-      ok('POST /messages → skipped (target user _id not in profile response)');
-    }
+  if (token && recipientId) {
+    const r = await req('POST', '/messages', { recipientId, content: 'Test message' }, token);
+    if (r.status === 201 || r.status === 200) ok('Send a message to the test recipient');
+    else ko('Send a message', 'HTTP ' + r.status);
   }
 
   // 4c. Unread count — route is /messages/unread-count
@@ -286,18 +280,56 @@ async function run() {
     }
   }
 
+  if (token) {
+    const username = TEST_USER.username;
+    const newPassword = 'UpdatedTestPass@99';
+    const changed = await req('POST', '/auth/change-password', {
+      username, currentPassword: TEST_USER.password, newPassword,
+    });
+    const login = await req('POST', '/auth/login', { username, password: newPassword });
+    if (changed.status === 200 && login.body?.token) ok('Change password and sign in again');
+    else ko('Change password and sign in again', 'HTTP ' + changed.status + ', ' + login.status);
+    const denied = await req('POST', '/auth/forgot-password', {
+      username, currentPassword: TEST_USER.password, newPassword: TEST_USER.password,
+    });
+    if (denied.status === 401) ok('Previous password is rejected by the legacy route');
+    else ko('Previous password should be rejected', 'HTTP ' + denied.status);
+  }
+
   // ── SUMMARY ────────────────────────────────────────────────────────────────
   console.log('\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
   console.log(`  Results: ${pass} passed   ${fail} failed   (${pass+fail} total)`);
   console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n');
 
-  // Clean up: delete test user (optional — won't break anything if skipped)
-  if (token && myId) {
-    // No delete-account endpoint, so just leave the test user in Atlas (benign)
-    console.log(`  ℹ  Test user "${TEST_USER.username}" left in DB (no delete-account endpoint)`);
-  }
-
-  if (fail > 0) process.exit(1);
+  if (fail > 0) process.exitCode = 1;
 }
 
-run().catch(e => { console.error('Fatal:', e.message); process.exit(1); });
+async function runIsolated() {
+  process.env.NODE_ENV = 'test';
+  process.env.JWT_SECRET = randomBytes(32).toString('hex');
+  const app = require('./server');
+  const dbName = 'twitter_test_' + randomBytes(12).toString('hex');
+  const uri = process.env.TEST_MONGODB_URI || 'mongodb://127.0.0.1:27017';
+  let server;
+  try {
+    await mongoose.connect(uri, { dbName, serverSelectionTimeoutMS: 15000 });
+    server = app.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    BASE = 'http://127.0.0.1:' + server.address().port + '/api';
+    await run();
+  } finally {
+    if (server?.listening) await new Promise(resolve => server.close(resolve));
+    try {
+      if (mongoose.connection.name === dbName && mongoose.connection.readyState === 1) {
+        await mongoose.connection.dropDatabase();
+      }
+    } finally {
+      await mongoose.disconnect();
+    }
+  }
+}
+
+runIsolated().catch(error => {
+  console.error('API suite failed:', error.message);
+  process.exitCode = 1;
+});

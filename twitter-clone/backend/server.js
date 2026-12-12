@@ -19,7 +19,7 @@ const historyRoutes   = require('./routes/history');
 // ── Environment & early validation ────────────────────────────────────────────
 const NODE_ENV  = process.env.NODE_ENV || 'development';
 const IS_PROD   = NODE_ENV === 'production';
-const PORT      = IS_PROD ? (process.env.PORT || 3000) : 3000;
+const PORT      = process.env.PORT || 3000;
 
 const ALLOWED_FRONTEND_ORIGINS = new Set([
   'http://localhost:3000',
@@ -75,6 +75,10 @@ app.use('/api/communities', communityRoutes);
 app.use('/api/calls',       callRoutes);
 app.use('/api/history',     historyRoutes);
 
+app.use('/api', (_req, res) => {
+  res.status(404).json({ error: 'API endpoint not found' });
+});
+
 // Health-check endpoint (Render & monitoring services use this)
 app.get('/health', (_req, res) => res.json({ status: 'ok', env: NODE_ENV }));
 
@@ -113,10 +117,14 @@ function startServer(port) {
 }
 
 // Connect to MongoDB Atlas, then start the Express server
-connectDB()
-  .then(() => startServer(Number(PORT)))
-  .catch(() => {
-    console.error('❌ Failed to start: MongoDB connection required.');
-    console.error('   Fix the issue above and restart the server.');
-    process.exit(1);
-  });
+if (require.main === module) {
+  connectDB()
+    .then(() => startServer(Number(PORT)))
+    .catch(() => {
+      console.error('❌ Failed to start: MongoDB connection required.');
+      console.error('   Fix the issue above and restart the server.');
+      process.exit(1);
+    });
+}
+
+module.exports = app;

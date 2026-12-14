@@ -17,6 +17,8 @@ function showLoginMessage(message) {
   errorEl.classList.toggle('success-msg', message.startsWith('Account created'));
 }
 
+let loginRequestPending = false;
+
 document.getElementById('show-register').addEventListener('click', (event) => {
   event.preventDefault();
   document.getElementById('register-error').textContent = '';
@@ -111,6 +113,7 @@ document.getElementById('forgot-password-form')?.addEventListener('submit', asyn
 
 document.getElementById('login-form').addEventListener('submit', async (event) => {
   event.preventDefault();
+  if (loginRequestPending) return;
   const username = document.getElementById('login-username').value.trim();
   const password = document.getElementById('login-password').value;
   const errorEl = document.getElementById('login-error');
@@ -118,15 +121,37 @@ document.getElementById('login-form').addEventListener('submit', async (event) =
   errorEl.classList.remove('success-msg');
   errorEl.textContent = validateCredentials('', username, password, false);
   if (errorEl.textContent) return;
+  loginRequestPending = true;
   setAuthBusy(button, true, 'Sign in');
+  let controller;
+  let slow;
+  let timeout;
+  let requestTimedOut = false;
   try {
-    const data = await apiRequest('/auth/login', { method: 'POST', body: JSON.stringify({ username, email: username, password }) });
+    controller = new AbortController();
+    slow = setTimeout(() => { button.textContent = 'Connecting to server…'; }, 5000);
+    timeout = setTimeout(() => {
+      requestTimedOut = true;
+      controller.abort();
+    }, 60000);
+    const data = await apiRequest('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ username, email: username, password }),
+      signal: controller.signal,
+    });
+    if (requestTimedOut) throw new Error('Request timed out.');
+    if (!data?.token || !data.user?.username) throw new Error('The server returned an incomplete sign-in response.');
     setToken(data.token);
     setCurrentUser(data.user);
     enterApp();
   } catch (error) {
-    errorEl.textContent = error.message;
+    errorEl.textContent = requestTimedOut
+      ? 'The server took too long to respond. Check your connection and tap Sign in to retry.'
+      : error.message;
   } finally {
+    if (slow) clearTimeout(slow);
+    if (timeout) clearTimeout(timeout);
+    loginRequestPending = false;
     setAuthBusy(button, false, 'Sign in');
   }
 });

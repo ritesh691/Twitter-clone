@@ -34,7 +34,25 @@ async function run() {
   // ── 1. AUTH ──────────────────────────────────────────────────────────────
   console.log('▶ AUTH');
 
-  // 1a. Register a fresh test user
+  // 1a. Reject incomplete login requests and unknown accounts
+  {
+    const empty = await req('POST', '/auth/login', {});
+    if (empty.status === 400) ok('POST /auth/login rejects empty credentials');
+    else ko('POST /auth/login should reject empty credentials', `status=${empty.status}`);
+
+    const missingPassword = await req('POST', '/auth/login', { username: 'unknown_user' });
+    if (missingPassword.status === 400) ok('POST /auth/login rejects a missing password');
+    else ko('POST /auth/login should reject a missing password', `status=${missingPassword.status}`);
+
+    const unknown = await req('POST', '/auth/login', {
+      username: `unknown_${Date.now()}`,
+      password: 'TestPass@99',
+    });
+    if (unknown.status === 401) ok('POST /auth/login rejects an unregistered account');
+    else ko('POST /auth/login should reject an unregistered account', `status=${unknown.status}`);
+  }
+
+  // 1b. Register a fresh test user
   {
     const r = await req('POST', '/auth/register', TEST_USER);
     if ((r.status === 201 || r.status === 200) && r.body?.token) {
@@ -46,7 +64,7 @@ async function run() {
     }
   }
 
-  // 1b. Login with the fresh user
+  // 1c. Login with the fresh user
   if (TEST_USER.username) {
     const r = await req('POST', '/auth/login', { username: TEST_USER.username, password: TEST_USER.password });
     if (r.status === 200 && r.body?.token) {
@@ -57,21 +75,28 @@ async function run() {
     }
   }
 
-  // 1c. Login with wrong password
+  // 1d. Login with the registered email
+  {
+    const r = await req('POST', '/auth/login', { email: TEST_USER.email, password: TEST_USER.password });
+    if (r.status === 200 && r.body?.token) ok('POST /auth/login accepts a registered email');
+    else ko('POST /auth/login with email', `status=${r.status} body=${JSON.stringify(r.body)}`);
+  }
+
+  // 1e. Login with wrong password
   {
     const r = await req('POST', '/auth/login', { username: TEST_USER.username, password: 'WrongPassword!' });
     if (r.status === 401 || r.status === 400) ok('POST /auth/login rejects bad password');
     else ko('POST /auth/login should reject bad password', `status=${r.status}`);
   }
 
-  // 1d. GET /auth/me with token
+  // 1f. GET /auth/me with token
   if (token) {
     const r = await req('GET', '/auth/me', null, token);
     if (r.status === 200 && r.body?.username === TEST_USER.username) ok(`GET /auth/me → username=${r.body.username}`);
     else ko('GET /auth/me', `status=${r.status} body=${JSON.stringify(r.body)}`);
   }
 
-  // 1e. GET /auth/me without token → 401
+  // 1g. GET /auth/me without token → 401
   {
     const r = await req('GET', '/auth/me');
     if (r.status === 401 || r.status === 403) ok('GET /auth/me without token → 401');

@@ -35,10 +35,23 @@ function sendAuthError(res, operation, error, sensitiveValues = []) {
     code: error.code,
     message: safeErrorMessage(error, sensitiveValues),
   });
+  const databaseUnavailable = [
+    'MongoServerSelectionError',
+    'MongooseServerSelectionError',
+    'MongoNetworkError',
+    'MongoNetworkTimeoutError',
+  ].includes(error.name) ||
+    ['ECONNREFUSED', 'ENOTFOUND', 'ETIMEDOUT', 'ECONNRESET'].includes(error.code) ||
+    (error.name === 'MongooseError' && /buffering timed out|server selection|network/i.test(error.message || ''));
   const message = operation === 'register'
     ? 'Unable to create your account right now. Please try again later.'
     : 'Authentication request failed';
-  return res.status(500).json({ error: message });
+  const unavailableMessage = operation === 'register'
+    ? message
+    : 'Sign-in is temporarily unavailable. Please try again shortly.';
+  return res.status(databaseUnavailable ? 503 : 500).json({
+    error: databaseUnavailable ? unavailableMessage : message,
+  });
 }
 
 // POST /api/auth/register
@@ -134,12 +147,13 @@ router.post('/register', async (req, res) => {
 
 // POST /api/auth/login
 router.post('/login', async (req, res) => {
-  const { username, email, password } = req.body;
-  const identifier = (username || email || '').trim().toLowerCase();
+  const { username, email, password } = req.body || {};
+  const rawIdentifier = typeof username === 'string' && username.trim() ? username : email;
+  const identifier = typeof rawIdentifier === 'string' ? rawIdentifier.trim().toLowerCase() : '';
   const normalizedUsername = normalizeUsername(identifier);
 
   try {
-    if (!identifier || !password) {
+    if (!identifier || typeof password !== 'string' || !password) {
       return res.status(400).json({ error: 'Username/email and password are required' });
     }
 
@@ -150,7 +164,7 @@ router.post('/login', async (req, res) => {
       ],
     }).lean();
 
-    if (!user || !bcrypt.compareSync(password, user.password)) {
+    if (!user || !await bcrypt.compare(password, user.password)) {
       return res.status(401).json({ error: 'Invalid username or password' });
     }
 

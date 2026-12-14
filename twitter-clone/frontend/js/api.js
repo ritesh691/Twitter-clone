@@ -21,7 +21,7 @@ function getCurrentUser() {
   try {
     return JSON.parse(raw);
   } catch {
-    clearToken();
+    localStorage.removeItem('user');
     return null;
   }
 }
@@ -39,14 +39,15 @@ async function apiRequest(path, options = {}) {
   let res;
   try {
     res = await fetch(`${API_BASE}${path}`, { ...options, headers });
-  } catch {
+  } catch (error) {
+    if (options.signal?.aborted || error?.name === 'AbortError') throw error;
     throw new Error('Unable to reach the server. Check the backend URL and CORS settings.');
   }
 
   const data = await res.json().catch(() => null);
 
   if (!res.ok) {
-    if (res.status === 401 && token) {
+    if (res.status === 401 && token && getToken() === token && data?.error === 'Invalid or expired token') {
       clearToken();
       window.dispatchEvent(new Event('auth:expired'));
     }

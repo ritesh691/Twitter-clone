@@ -20,6 +20,7 @@ const historyRoutes   = require('./routes/history');
 const NODE_ENV  = process.env.NODE_ENV || 'development';
 const IS_PROD   = NODE_ENV === 'production';
 const PORT      = process.env.PORT || 3000;
+const FRONTEND_URL = process.env.FRONTEND_URL;
 
 const ALLOWED_FRONTEND_ORIGINS = new Set([
   'http://localhost:3000',
@@ -31,11 +32,16 @@ const ALLOWED_FRONTEND_ORIGINS = new Set([
   'https://twitter-clone-weld-beta.vercel.app',
 ]);
 
-const FRONTEND_URL = process.env.FRONTEND_URL;
-if (FRONTEND_URL && !ALLOWED_FRONTEND_ORIGINS.has(FRONTEND_URL)) {
-  console.warn('[cors] FRONTEND_URL is not an allowed frontend origin and will be ignored', {
-    configuredOrigin: FRONTEND_URL,
-  });
+if (FRONTEND_URL) {
+  try {
+    const frontendOrigin = new URL(FRONTEND_URL);
+    if (!['http:', 'https:'].includes(frontendOrigin.protocol)) {
+      throw new Error('Unsupported frontend URL protocol');
+    }
+    ALLOWED_FRONTEND_ORIGINS.add(frontendOrigin.origin);
+  } catch {
+    console.warn('[cors] FRONTEND_URL is invalid and will be ignored');
+  }
 }
 
 // ── CORS ─────────────────────────────────────────────────────────────────────

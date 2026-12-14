@@ -1677,23 +1677,19 @@ window.addEventListener('DOMContentLoaded', async () => {
   setupPrivacyEventListeners();
   setupHelpCenterEventListeners();
 
-  if (!getToken()) return;
+  const savedToken = getToken();
+  if (!savedToken) return;
+  const cachedUser = getCurrentUser();
+  const restored = typeof cachedUser?.username === 'string' && !!cachedUser.username;
+  if (restored) enterApp();
   try {
     const user = await apiRequest('/auth/me');
+    if (getToken() !== savedToken) return;
     setCurrentUser(user);
-    enterApp();
-  } catch (error) {
-    // apiRequest clears the stored credentials only for a rejected (401) token.
-    // A network/server outage must not sign a user out of their saved session.
-    if (!getToken()) {
-      showToast('Your session expired. Please sign in again.');
-      return;
-    }
-    if (getCurrentUser()) {
-      enterApp();
-      showToast('Using your saved session. We will reconnect when the server is available.');
-    } else {
-      showToast('Unable to restore your saved session. Check your connection and try again.');
-    }
+    if (!restored) enterApp();
+    else updateCurrentUserAvatars(user);
+  } catch {
+    if (getToken() !== savedToken) return;
+    showToast('Unable to connect. Your saved session is still on this device.');
   }
 });

@@ -42,6 +42,23 @@ async function enrichTweets(tweets) {
 // ── GET /api/tweets ───────────────────────────────────────────────────────────
 router.get('/', async (req, res) => {
   try {
+    // Share links are always evaluated as a guest, including for the author.
+    if (req.query.publicId !== undefined) {
+      res.set('Cache-Control', 'no-store');
+      const id = req.query.publicId;
+      if (typeof id !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(id)) return res.status(400).json({ error: 'Invalid post ID' });
+      const tweet = await Tweet.findById(id).lean();
+      if (!tweet) return res.json([]);
+      const author = await User.findById(tweet.authorId).select('username name avatarUrl isPrivate').lean();
+      if (!author || author.isPrivate) return res.json([]);
+      return res.json([{
+        id, content: tweet.content, createdAt: tweet.createdAt,
+        mediaUrl: tweet.mediaUrl, mediaType: tweet.mediaType,
+        likeCount: tweet.likes?.length || 0, repostCount: tweet.reposts?.length || 0,
+        replyCount: tweet.replies?.length || 0,
+        author: { name: author.name, username: author.username, avatarUrl: author.avatarUrl },
+      }]);
+    }
     const query    = String(req.query.q || '').trim().toLowerCase();
     const feedType = String(req.query.type || 'for-you').trim().toLowerCase();
 
@@ -71,16 +88,13 @@ router.get('/', async (req, res) => {
     // Filter muted authors
     if (mutedByMe.size > 0) rawTweets = rawTweets.filter((t) => !mutedByMe.has(t.authorId));
 
-    // Filter private account tweets
-    if (currentUserId) {
-      const privateAuthors = await User.find({ isPrivate: true }).select('_id followers').lean();
-      const privateSet = new Map(privateAuthors.map((u) => [String(u._id), new Set(u.followers || [])]));
-      rawTweets = rawTweets.filter((t) => {
-        const followers = privateSet.get(t.authorId);
-        if (!followers) return true; // not private
-        return t.authorId === currentUserId || followers.has(currentUserId);
-      });
-    }
+    // Guests cannot follow private accounts. Keep signed-in visibility rules intact.
+    const privateAuthors = await User.find({ isPrivate: true }).select('_id followers').lean();
+    const privateSet = new Map(privateAuthors.map(u => [String(u._id), new Set(u.followers || [])]));
+    rawTweets = rawTweets.filter(t => {
+      const followers = privateSet.get(t.authorId);
+      return !followers || (currentUserId && (t.authorId === currentUserId || followers.has(currentUserId)));
+    });
 
     // Following feed
     if (feedType === 'following') {
@@ -98,6 +112,18 @@ router.get('/', async (req, res) => {
       });
     }
 
+    // A public quote must not embed the text of a protected post.
+    if (privateSet.size) {
+      const quoteIds = rawTweets.map(t => t.quoteTweetId).filter(Boolean);
+      if (quoteIds.length) {
+        const quotes = await Tweet.find({ _id: { $in: quoteIds } }).select('authorId').lean();
+        const hidden = new Set(quotes.filter(q => {
+          const followers = privateSet.get(q.authorId);
+          return followers && !(currentUserId && (q.authorId === currentUserId || followers.has(currentUserId)));
+        }).map(q => String(q._id)));
+        for (const t of rawTweets) if (hidden.has(t.quoteTweetId)) t.quoteTweetId = null;
+      }
+    }
     // Pagination
     if (!req.query.page && !req.query.limit) {
       return res.json(await enrichTweets(rawTweets));

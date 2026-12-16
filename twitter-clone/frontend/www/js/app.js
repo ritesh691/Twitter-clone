@@ -6,7 +6,6 @@ const viewTitles = {
   bookmarks: 'Bookmarks',
   lists: 'Lists',
   communities: 'Communities',
-  calls: 'Calls',
   history: 'History',
   profile: 'Profile',
   more: 'Settings',
@@ -62,7 +61,6 @@ async function activateView(view) {
   if (view === 'bookmarks') loadBookmarks();
   if (view === 'lists' && typeof loadLists === 'function') loadLists();
   if (view === 'communities' && typeof loadCommunities === 'function') loadCommunities();
-  if (view === 'calls' && typeof loadCalls === 'function') loadCalls();
   if (view === 'history' && typeof loadHistory === 'function') loadHistory();
   if (view === 'notifications') loadNotifications();
   if (view === 'messages') loadConversations();
@@ -260,7 +258,7 @@ document.getElementById('close-post-more-btn')?.addEventListener('click', closeP
 document.getElementById('cancel-post-more-btn')?.addEventListener('click', closePostMoreMenu);
 document.getElementById('post-more-menu')?.addEventListener('click', (event) => { if (event.target.id === 'post-more-menu') closePostMoreMenu(); });
 document.getElementById('more-copy-btn')?.addEventListener('click', async () => { const tweetId = activeMoreTweetId; closePostMoreMenu(); if (tweetId) await copyPostLink(tweetId); });
-document.getElementById('more-share-btn')?.addEventListener('click', async () => { const tweetId = activeMoreTweetId; closePostMoreMenu(); if (tweetId) await shareTweet('native', tweetId); });
+document.getElementById('more-share-btn')?.addEventListener('click', async () => { const tweetId = activeMoreTweetId; closePostMoreMenu(); if (tweetId) postSheet(tweetId); });
 document.getElementById('more-bookmark-btn')?.addEventListener('click', async () => { const tweetId = activeMoreTweetId; closePostMoreMenu(); if (tweetId) { const bookmarkBtn = document.querySelector(`.tweet[data-tweet-id="${tweetId}"] .bookmark-action`); if (bookmarkBtn) await toggleBookmark(bookmarkBtn); else await toggleBookmarkById(tweetId); } });
 document.getElementById('more-delete-btn')?.addEventListener('click', async () => { const tweetId = activeMoreTweetId; closePostMoreMenu(); if (tweetId) await deleteTweet(tweetId); });
 
@@ -353,8 +351,6 @@ document.getElementById('open-thread-btn').addEventListener('click', () => { con
 document.getElementById('reply-input').addEventListener('input', (event) => { document.getElementById('reply-count').textContent = 280 - event.target.value.length; });
 document.getElementById('reply-modal').addEventListener('click', (event) => { if (event.target.id === 'reply-modal') closeReplyModal(); });
 document.addEventListener('click', (event) => { const retry = event.target.closest('[data-retry-replies]'); if (retry) openReplyModal(retry.dataset.retryReplies); });
-document.querySelectorAll('[data-share-action]').forEach((button) => button.addEventListener('click', () => shareTweet(button.dataset.shareAction, document.getElementById('share-menu').dataset.tweetId)));
-document.addEventListener('click', (event) => { const menu = document.getElementById('share-menu'); if (!event.target.closest('.share-action') && !event.target.closest('#share-menu')) menu.classList.add('hidden'); });
 document.addEventListener('click', (event) => { const retry = event.target.closest('[data-retry]'); if (retry) { if (retry.dataset.retry === 'feed') loadFeed(); else if (retry.dataset.retry === 'explore') searchExplore(exploreQuery); else if (retry.dataset.retry === 'notifications') loadNotifications(); else if (retry.dataset.retry === 'following') loadFollowingList(); else loadBookmarks(); } });
 
 document.querySelectorAll('.tab:not(.feed-tabs .tab)').forEach((tab) => tab.addEventListener('click', () => { tab.parentElement.querySelectorAll('.tab').forEach((item) => item.classList.remove('active')); tab.classList.add('active'); }));
@@ -800,7 +796,6 @@ function renderChatHeaderAndIntro(partner) {
   const avatarEl = document.getElementById('dm-chat-user-avatar');
   const nameEl = document.getElementById('dm-chat-user-name');
   const handleEl = document.getElementById('dm-chat-user-handle');
-  const viewProfileBtn = document.getElementById('dm-view-profile-btn');
   const intro = document.getElementById('dm-chat-intro');
 
   if (avatarEl) {
@@ -809,7 +804,6 @@ function renderChatHeaderAndIntro(partner) {
   }
   if (nameEl) nameEl.textContent = partner.name || 'User';
   if (handleEl) handleEl.textContent = `@${(partner.username || 'user').replace(/^@/, '')}`;
-  if (viewProfileBtn) viewProfileBtn.dataset.profileUsername = partner.username || '';
 
   if (intro) {
     const joinYear = partner.createdAt
@@ -912,7 +906,7 @@ function renderMessagesStream(messages) {
     const isMine = msg.senderId === current?.id;
     return `
       <div class="dm-bubble-group ${isMine ? 'mine' : 'theirs'}" data-msg-id="${msg.id}">
-        <div class="dm-bubble">${escapeHtml(msg.content)}</div>
+        <div class="dm-bubble">${messageContent(msg.content)}</div>
         <span class="dm-bubble-time">${formatDMBubbleTime(msg.createdAt)}</span>
       </div>
     `;
@@ -987,7 +981,7 @@ async function sendMessage(event) {
       bubbleEl.className = 'dm-bubble-group mine';
       bubbleEl.dataset.msgId = sentMsg.id;
       bubbleEl.innerHTML = `
-        <div class="dm-bubble">${escapeHtml(sentMsg.content)}</div>
+        <div class="dm-bubble">${messageContent(sentMsg.content)}</div>
         <span class="dm-bubble-time">${formatDMBubbleTime(sentMsg.createdAt)}</span>
       `;
       stream.appendChild(bubbleEl);
@@ -1501,12 +1495,12 @@ function setupPrivacyEventListeners() {
 const HELP_ARTICLES = [
   {
     category: 'faq',
-    title: 'What is Twittr and how does it work?',
-    body: 'Twittr is a modern social workspace designed for fast, real-time sharing. You can publish short posts up to 280 characters, upload videos and images, repost or quote what others say, and engage in threaded conversations with people across the globe.',
+    title: 'What is TwitterC and how does it work?',
+    body: 'TwitterC is a modern social workspace designed for fast, real-time sharing. You can publish short posts up to 280 characters, upload videos and images, repost or quote what others say, and engage in threaded conversations with people across the globe.',
   },
   {
     category: 'faq',
-    title: 'How do I customize how Twittr looks?',
+    title: 'How do I customize how TwitterC looks?',
     body: 'Open the More menu on the left sidebar and select "Display". From there, you can choose between Default (Light), Dim (Navy Blue), and Lights Out (Jet Black) themes, pick custom accent colors (Blue, Yellow, Pink, Purple, Orange, Green), and adjust the text font size with a real-time live preview.',
   },
   {

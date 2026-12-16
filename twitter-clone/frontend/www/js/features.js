@@ -1,22 +1,11 @@
 // ==========================================================================
-// Lists, Communities, Calls, and History Features
+// Lists, Communities, and History Features
 // ==========================================================================
 
 let activeListId = null;
 let activeCommunityId = null;
-let activeCallFilter = 'all';
 let activeHistoryFilter = 'all';
-let activeCallSession = null;
-let activeCallTimerInterval = null;
-let activeCallSeconds = 0;
-let callUserSearchTimer = null;
 let communitySearchTimer = null;
-
-function formatCallDuration(seconds) {
-  const mins = Math.floor(seconds / 60);
-  const secs = seconds % 60;
-  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-}
 
 async function recordHistory(type, targetId, title, subtitle = '') {
   if (!getToken() || !type || !title) return;
@@ -266,180 +255,7 @@ async function openCommunityDetail(communityId) {
 }
 
 // ==========================================================================
-// 3. Calls
-// ==========================================================================
-async function loadCalls(filter = activeCallFilter) {
-  activeCallFilter = filter;
-  const listEl = document.getElementById('calls-list');
-  if (!listEl) return;
-  listEl.innerHTML = '<p class="loading">Loading call history...</p>';
-
-  try {
-    const calls = await apiRequest(`/calls?type=${encodeURIComponent(filter)}`);
-    if (!calls.length) {
-      listEl.innerHTML = `
-        <div class="empty-state">
-          <span>✆</span>
-          <h3>No calls yet</h3>
-          <p>Start an audio or video call with anyone on Twittr.</p>
-        </div>
-      `;
-      return;
-    }
-
-    listEl.innerHTML = calls.map((c) => {
-      const partner = c.partner || { id: '', name: 'User', username: 'user' };
-      const dirLabel = c.direction === 'outgoing' ? '↗ Outgoing' : '↙ Incoming';
-      const typeLabel = c.type === 'video' ? 'Video' : 'Audio';
-      const statusLabel = c.status === 'missed' ? 'Missed' : formatCallDuration(c.durationSeconds || 0);
-      return `
-        <div class="feature-card">
-          <div class="feature-card-main">
-            <button type="button" class="avatar profile-link" data-profile-username="${escapeHtml(partner.username)}">${avatarLetter(partner.name)}</button>
-            <div class="feature-card-copy">
-              <div class="feature-card-title">
-                <strong>${escapeHtml(partner.name)}</strong>
-                <span class="muted" style="font-size:0.82rem;">@${escapeHtml(partner.username.replace(/^@/, ''))}</span>
-                <span class="feature-badge">${typeLabel}</span>
-              </div>
-              <small>${dirLabel} · ${statusLabel} · ${timeAgo(c.createdAt)}</small>
-            </div>
-          </div>
-          <div class="feature-card-actions">
-            <button type="button" class="icon-action-pill start-call-btn" data-user-id="${escapeHtml(partner.id)}" data-user-name="${escapeHtml(partner.name)}" data-user-username="${escapeHtml(partner.username)}" data-call-type="audio" title="Audio call" aria-label="Audio call">✆</button>
-            <button type="button" class="icon-action-pill start-call-btn" data-user-id="${escapeHtml(partner.id)}" data-user-name="${escapeHtml(partner.name)}" data-user-username="${escapeHtml(partner.username)}" data-call-type="video" title="Video call" aria-label="Video call">🎥</button>
-            <button type="button" class="icon-action-pill danger delete-call-btn" data-call-id="${escapeHtml(c.id)}" title="Delete call log" aria-label="Delete call log">×</button>
-          </div>
-        </div>
-      `;
-    }).join('');
-  } catch (error) {
-    listEl.innerHTML = `<p class="empty">${escapeHtml(error.message)}</p>`;
-  }
-}
-
-function openNewCallModal() {
-  const modal = document.getElementById('new-call-modal');
-  const input = document.getElementById('call-user-search-input');
-  if (!modal) return;
-  modal.classList.remove('hidden');
-  if (input) {
-    input.value = '';
-    input.focus();
-  }
-  searchCallUsers('');
-}
-
-function closeNewCallModal() {
-  document.getElementById('new-call-modal')?.classList.add('hidden');
-}
-
-async function searchCallUsers(query = '') {
-  const results = document.getElementById('call-user-search-results');
-  if (!results) return;
-  const current = getCurrentUser();
-  const q = query.trim().toLowerCase();
-
-  try {
-    const raw = await apiRequest(`/users${q ? `?q=${encodeURIComponent(q)}` : ''}`);
-    const list = (Array.isArray(raw) ? raw : (raw?.users || [])).filter((u) => u.id !== current?.id);
-    if (!list.length) {
-      results.innerHTML = '<p class="empty">No users found.</p>';
-      return;
-    }
-
-    results.innerHTML = list.map((u) => `
-      <div class="dm-user-item" style="cursor:default;">
-        <div class="avatar dm-row-avatar">${avatarLetter(u.name)}</div>
-        <div class="dm-user-info">
-          <strong class="dm-user-name">${escapeHtml(u.name)}</strong>
-          <span class="dm-user-handle">@${escapeHtml(u.username.replace(/^@/, ''))}</span>
-        </div>
-        <div class="feature-card-actions">
-          <button type="button" class="icon-action-pill start-call-btn" data-user-id="${escapeHtml(u.id)}" data-user-name="${escapeHtml(u.name)}" data-user-username="${escapeHtml(u.username)}" data-call-type="audio" title="Audio call" aria-label="Audio call">✆</button>
-          <button type="button" class="icon-action-pill start-call-btn" data-user-id="${escapeHtml(u.id)}" data-user-name="${escapeHtml(u.name)}" data-user-username="${escapeHtml(u.username)}" data-call-type="video" title="Video call" aria-label="Video call">🎥</button>
-        </div>
-      </div>
-    `).join('');
-  } catch (error) {
-    results.innerHTML = `<p class="empty">${escapeHtml(error.message)}</p>`;
-  }
-}
-
-async function startCall(partner, type = 'audio') {
-  if (!partner || !partner.id) {
-    showToast('Select a user to call.');
-    return;
-  }
-  closeNewCallModal();
-
-  try {
-    const call = await apiRequest('/calls', {
-      method: 'POST',
-      body: JSON.stringify({ recipientId: partner.id, type }),
-    });
-    activeCallSession = call;
-    activeCallSeconds = 0;
-
-    document.getElementById('active-call-type-label').textContent = type === 'video' ? 'Video Call' : 'Audio Call';
-    document.getElementById('active-call-avatar').textContent = avatarLetter(partner.name);
-    document.getElementById('active-call-name').textContent = partner.name || 'User';
-    document.getElementById('active-call-handle').textContent = `@${(partner.username || 'user').replace(/^@/, '')}`;
-    document.getElementById('active-call-timer').textContent = 'Ringing…';
-
-    const muteBtn = document.getElementById('call-mute-btn');
-    const camBtn = document.getElementById('call-camera-btn');
-    if (muteBtn) {
-      muteBtn.classList.remove('active-toggle');
-      muteBtn.textContent = 'Mute';
-    }
-    if (camBtn) {
-      camBtn.classList.toggle('hidden', type !== 'video');
-      camBtn.classList.remove('active-toggle');
-      camBtn.textContent = 'Camera On';
-    }
-
-    document.getElementById('active-call-modal')?.classList.remove('hidden');
-
-    if (activeCallTimerInterval) clearInterval(activeCallTimerInterval);
-    activeCallTimerInterval = setInterval(() => {
-      activeCallSeconds += 1;
-      const timerEl = document.getElementById('active-call-timer');
-      if (timerEl) {
-        timerEl.textContent = activeCallSeconds < 2 ? 'Connected' : formatCallDuration(activeCallSeconds);
-      }
-    }, 1000);
-  } catch (error) {
-    showToast(error.message);
-  }
-}
-
-async function endActiveCall() {
-  if (activeCallTimerInterval) {
-    clearInterval(activeCallTimerInterval);
-    activeCallTimerInterval = null;
-  }
-  document.getElementById('active-call-modal')?.classList.add('hidden');
-
-  if (activeCallSession) {
-    const callId = activeCallSession.id;
-    const duration = activeCallSeconds;
-    activeCallSession = null;
-    try {
-      await apiRequest(`/calls/${encodeURIComponent(callId)}`, {
-        method: 'PATCH',
-        body: JSON.stringify({ status: 'completed', durationSeconds: duration }),
-      });
-      showToast(`Call ended (${formatCallDuration(duration)})`);
-      if (!document.getElementById('calls-view')?.classList.contains('hidden')) {
-        loadCalls(activeCallFilter);
-      }
-    } catch {}
-  }
-}
-
-// ==========================================================================
-// 4. History
+// 3. History
 // ==========================================================================
 const HISTORY_ICONS = {
   profile: '◎',
@@ -590,40 +406,6 @@ document.getElementById('community-post-form')?.addEventListener('submit', async
   }
 });
 
-// Calls listeners
-document.getElementById('open-new-call-btn')?.addEventListener('click', openNewCallModal);
-document.getElementById('close-new-call-btn')?.addEventListener('click', closeNewCallModal);
-document.getElementById('new-call-modal')?.addEventListener('click', (e) => {
-  if (e.target.id === 'new-call-modal') closeNewCallModal();
-});
-document.getElementById('call-user-search-input')?.addEventListener('input', (e) => {
-  clearTimeout(callUserSearchTimer);
-  callUserSearchTimer = setTimeout(() => searchCallUsers(e.target.value), 200);
-});
-document.getElementById('call-mute-btn')?.addEventListener('click', (e) => {
-  const muted = e.currentTarget.classList.toggle('active-toggle');
-  e.currentTarget.textContent = muted ? 'Muted' : 'Mute';
-});
-document.getElementById('call-camera-btn')?.addEventListener('click', (e) => {
-  const off = e.currentTarget.classList.toggle('active-toggle');
-  e.currentTarget.textContent = off ? 'Camera Off' : 'Camera On';
-});
-document.getElementById('call-end-btn')?.addEventListener('click', endActiveCall);
-document.getElementById('dm-audio-call-btn')?.addEventListener('click', () => {
-  if (activeDMUser) startCall(activeDMUser, 'audio');
-});
-document.getElementById('dm-video-call-btn')?.addEventListener('click', () => {
-  if (activeDMUser) startCall(activeDMUser, 'video');
-});
-
-document.querySelectorAll('[data-call-filter]').forEach((tab) => {
-  tab.addEventListener('click', () => {
-    tab.parentElement.querySelectorAll('.tab').forEach((t) => t.classList.remove('active'));
-    tab.classList.add('active');
-    loadCalls(tab.dataset.callFilter);
-  });
-});
-
 // History listeners
 document.querySelectorAll('[data-history-filter]').forEach((tab) => {
   tab.addEventListener('click', () => {
@@ -642,7 +424,7 @@ document.getElementById('clear-history-btn')?.addEventListener('click', async ()
   }
 });
 
-// Delegated interactions for Lists, Communities, Calls, and History cards
+// Delegated interactions for Lists, Communities, and History cards
 document.addEventListener('click', async (event) => {
   const followListBtn = event.target.closest('.list-follow-btn');
   if (followListBtn) {
@@ -706,25 +488,6 @@ document.addEventListener('click', async (event) => {
   const openCommCard = event.target.closest('[data-open-community]');
   if (openCommCard) {
     openCommunityDetail(openCommCard.dataset.openCommunity);
-    return;
-  }
-
-  const startCallBtn = event.target.closest('.start-call-btn');
-  if (startCallBtn) {
-    startCall({
-      id: startCallBtn.dataset.userId,
-      name: startCallBtn.dataset.userName,
-      username: startCallBtn.dataset.userUsername,
-    }, startCallBtn.dataset.callType || 'audio');
-    return;
-  }
-
-  const deleteCallBtn = event.target.closest('.delete-call-btn');
-  if (deleteCallBtn) {
-    try {
-      await apiRequest(`/calls/${encodeURIComponent(deleteCallBtn.dataset.callId)}`, { method: 'DELETE' });
-      loadCalls(activeCallFilter);
-    } catch (err) { showToast(err.message); }
     return;
   }
 

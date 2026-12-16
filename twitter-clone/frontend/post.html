@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090c10">
+  <meta name="referrer" content="no-referrer">
+  <title>TwitterC | Shared post</title>
+  <style>
+    :root{color-scheme:dark;font:16px/1.5 system-ui,sans-serif;background:#090c10;color:#f5f8fc}
+    *{box-sizing:border-box}body{margin:0}
+    main{max-width:600px;margin:0 auto;min-height:100vh;border-inline:1px solid #25303c}
+    header,.author,footer{display:flex;align-items:center;gap:12px}
+    header{padding:14px 20px;border-bottom:1px solid #25303c}
+    h1{font-size:20px;margin:0;flex:1}a,button{font:600 15px system-ui;color:#56bfff;background:transparent;border:1px solid #3589bd;border-radius:24px;padding:9px 18px;text-decoration:none;cursor:pointer}
+    article,#status{padding:22px 20px}#status{margin:0}#retry{margin-inline:20px}
+    .avatar{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:#1a3a55;color:#95dcff;font-weight:bold;flex-shrink:0}
+    .avatar img{width:100%;height:100%;object-fit:cover}.author div{min-width:0;overflow-wrap:anywhere}
+    small,time,#feedback{color:#a4b3c4;font-size:15px}small,time{display:block}
+    #content{font-size:21px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere;margin:18px 0}
+    #media>*{display:block;width:100%;max-height:72vh;object-fit:contain;border-radius:16px;background:#050709}
+    time{margin:16px 0}footer{padding:14px 0;border-block:1px solid #25303c;flex-wrap:wrap;font-size:14px;color:#c6d1de;gap:14px}
+    #share{margin-left:auto}#feedback{display:block;margin-top:10px}
+    @media(max-width:600px){main{border:0}}
+  </style>
+</head>
+<body>
+  <main>
+    <header><h1>Post</h1><a href="/">Sign in</a></header>
+    <p id="status" role="status">Loading post…</p>
+    <button id="retry" hidden>Try again</button>
+    <article hidden>
+      <div class="author"><span class="avatar"></span><div><strong id="author"></strong><small id="handle"></small></div></div>
+      <p id="content" dir="auto"></p>
+      <div id="media"></div>
+      <time></time>
+      <footer><span id="likes"></span><span id="reposts"></span><span id="replies"></span><button id="share">Share</button></footer>
+      <output id="feedback"></output>
+    </article>
+    <noscript>Enable JavaScript to open this post.</noscript>
+  </main>
+  <script>
+    const select = selector => document.querySelector(selector);
+    const id = location.pathname.match(/^\/post\/([\w-]+)\/?$/)?.[1];
+    const statusLine = select('#status');
+    const retry = select('#retry');
+
+    function safeMedia(url) {
+      return typeof url === 'string' && /^(https:\/\/|\/uploads\/|data:(image|video)\/)/i.test(url);
+    }
+    function displayPost(post) {
+      const author = post.author || {};
+      const name = author.name || author.username || 'TwitterC';
+      document.title = name + ' on TwitterC';
+      select('#author').textContent = name;
+      select('#handle').textContent = author.username ? '@' + author.username : '';
+      const avatar = select('.avatar');
+      avatar.textContent = name.slice(0, 1).toUpperCase();
+      if (safeMedia(author.avatarUrl)) {
+        const img = new Image();
+        img.alt = '';
+        img.onload = () => avatar.replaceChildren(img);
+        img.src = author.avatarUrl;
+      }
+      select('#content').textContent = post.content || '';
+      if (safeMedia(post.mediaUrl)) {
+        const video = post.mediaType === 'video';
+        const media = document.createElement(video ? 'video' : 'img');
+        if (video) { media.controls = true; media.playsInline = true; media.preload = 'metadata'; }
+        else media.alt = 'Image attached to this post';
+        media.src = post.mediaUrl;
+        select('#media').replaceChildren(media);
+      }
+      const created = new Date(post.createdAt);
+      if (Number.isFinite(+created)) {
+        select('time').dateTime = created.toISOString();
+        select('time').textContent = created.toLocaleString([], {dateStyle:'medium', timeStyle:'short'});
+      }
+      select('#likes').textContent = (post.likeCount || 0) + ' likes';
+      select('#reposts').textContent = (post.repostCount || 0) + ' reposts';
+      select('#replies').textContent = (post.replyCount || 0) + ' replies';
+      statusLine.hidden = true;
+      select('article').hidden = false;
+    }
+    async function loadPost() {
+      if (!id) { statusLine.textContent = 'Invalid link.'; return; }
+      retry.hidden = true;
+      statusLine.textContent = 'Loading post…';
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 60000);
+      try {
+        const response = await fetch('/api/tweets?publicId=' + encodeURIComponent(id), {
+          credentials:'omit', cache:'no-store', signal: controller.signal
+        });
+        if (!response.ok) throw Error('Post request failed');
+        const posts = await response.json();
+        const post = posts.find(item => String(item.id) === id);
+        if (!post || post.isPrivate || post.author?.isPrivate || (post.visibility && post.visibility !== 'public')) {
+          statusLine.textContent = 'This post is unavailable or private.';
+          return;
+        }
+        displayPost(post);
+      } catch {
+        statusLine.textContent = 'Could not load this post. Please try again.';
+        retry.hidden = false;
+      } finally { clearTimeout(timer); }
+    }
+    retry.onclick = loadPost;
+    select('#share').onclick = async () => {
+      const url = location.origin + '/post/' + id;
+      try {
+        if (navigator.share) await navigator.share({url});
+        else {
+          await navigator.clipboard.writeText(url);
+          select('#feedback').textContent = 'Link copied';
+        }
+      } catch (err) {
+        if (err.name !== 'AbortError') prompt('Copy link', url);
+      }
+    };
+    loadPost();
+  </script>
+</body>
+</html>

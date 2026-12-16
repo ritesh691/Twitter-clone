@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#050505" />
-  <title>Twitter Clone | Your world in real time</title>
+  <title>TwitterC | Your world in real time</title>
   <link rel="stylesheet" href="css/style.css" />
   <script>
     (function () {
@@ -35,7 +35,7 @@
   <div id="auth-screen" class="auth-screen">
     <section class="auth-card" aria-labelledby="auth-title">
       <span class="brand-mark small">X</span>
-      <h1 id="auth-title">Log in to your account</h1>
+      <h1 id="auth-title">Log in to TwitterC</h1>
       <p class="auth-subtitle">Continue to your social workspace.</p>
 
       <form id="login-form" class="auth-form" novalidate>
@@ -47,7 +47,7 @@
         <p class="error-msg" id="login-error" role="alert"></p>
         <button id="login-btn" class="btn-primary" type="submit">Sign in</button>
         <a href="#" id="show-forgot-password" class="forgot-link">Change password</a>
-        <p class="switch-auth">New to Twittr? <a href="#" id="show-register">Create account</a></p>
+        <p class="switch-auth">New to TwitterC? <a href="#" id="show-register">Create account</a></p>
       </form>
 
       <form id="register-form" class="auth-form hidden" novalidate>
@@ -94,7 +94,7 @@
 
   <div id="app-screen" class="app-screen hidden">
     <aside class="sidebar">
-      <a class="logo-link" href="#" data-view="home" aria-label="Twittr home"><span class="brand-mark">X</span></a>
+      <a class="logo-link" href="#" data-view="home" aria-label="TwitterC home"><span class="brand-mark">X</span></a>
       <nav class="desktop-nav" aria-label="Main navigation">
         <a href="#" class="nav-item active" data-view="home"><span class="nav-icon"
             aria-hidden="true">⌂</span><span>Home</span></a>
@@ -110,8 +110,6 @@
             aria-hidden="true">▤</span><span>Lists</span></a>
         <a href="#" class="nav-item" data-view="communities"><span class="nav-icon"
             aria-hidden="true">⌘</span><span>Communities</span></a>
-        <a href="#" class="nav-item" data-view="calls"><span class="nav-icon"
-            aria-hidden="true">✆</span><span>Calls</span></a>
         <a href="#" class="nav-item" data-view="history"><span class="nav-icon"
             aria-hidden="true">◷</span><span>History</span></a>
         <a href="#" class="nav-item" data-view="profile"><span class="nav-icon"
@@ -131,7 +129,7 @@
 
     <main class="main-feed">
       <header class="feed-header">
-        <button class="mobile-logo" data-view="home" aria-label="Home">X</button>
+        <button class="mobile-logo" data-view="home" aria-label="TwitterC home">X</button>
         <h2 id="feed-title">Home</h2>
         <button class="icon-button header-action" id="header-action" aria-label="Compose post">✎</button>
       </header>
@@ -174,7 +172,7 @@
           <p>Find your people and follow the conversations shaping today.</p>
         </div>
         <div class="search-box"><span aria-hidden="true">⌕</span><input id="explore-search" type="search"
-            placeholder="Search Twittr" aria-label="Search Twittr" /></div>
+            placeholder="Search TwitterC" aria-label="Search TwitterC" /></div>
         <div class="topic-tabs"><button class="topic active" data-explore-category="all">For you</button><button
             class="topic" data-explore-category="trending">Trending</button><button class="topic"
             data-explore-category="people">People</button><button class="topic"
@@ -267,20 +265,6 @@
                     <strong class="dm-chat-user-name" id="dm-chat-user-name">Name</strong>
                     <span class="dm-chat-user-handle muted" id="dm-chat-user-handle">@username</span>
                   </div>
-                </div>
-                <div class="dm-header-actions">
-                  <button type="button" class="dm-icon-btn" id="dm-audio-call-btn" title="Audio call"
-                    aria-label="Audio call">✆</button>
-                  <button type="button" class="dm-icon-btn" id="dm-video-call-btn" title="Video call"
-                    aria-label="Video call">🎥</button>
-                  <button type="button" class="dm-icon-btn profile-link" id="dm-view-profile-btn"
-                    data-profile-username="" title="View profile" aria-label="View profile">
-                    <svg viewBox="0 0 24 24" class="dm-icon-sm">
-                      <path
-                        d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z">
-                      </path>
-                    </svg>
-                  </button>
                 </div>
               </header>
 
@@ -413,26 +397,6 @@
         </div>
       </section>
 
-      <section id="calls-view" class="view-section hidden">
-        <div class="section-intro compact section-intro-row">
-          <div>
-            <span class="eyebrow">AUDIO &amp; VIDEO</span>
-            <h1>Calls</h1>
-            <p>Start audio or video calls and review recent call logs.</p>
-          </div>
-          <button type="button" id="open-new-call-btn" class="btn-primary">New Call</button>
-        </div>
-        <div class="feed-tabs" role="tablist" aria-label="Calls filter">
-          <button type="button" class="tab active" data-call-filter="all">All</button>
-          <button type="button" class="tab" data-call-filter="audio">Audio</button>
-          <button type="button" class="tab" data-call-filter="video">Video</button>
-          <button type="button" class="tab" data-call-filter="missed">Missed</button>
-        </div>
-        <div id="calls-list" class="feature-card-list">
-          <p class="loading">Loading call history...</p>
-        </div>
-      </section>
-
       <section id="history-view" class="view-section hidden">
         <div class="section-intro compact section-intro-row">
           <div>
@@ -522,7 +486,7 @@
           <div class="settings-header-text">
             <span class="eyebrow">SETTINGS</span>
             <h1>Privacy and safety</h1>
-            <p class="muted">Manage what information you see and share on Twittr</p>
+            <p class="muted">Manage what information you see and share on TwitterC</p>
           </div>
         </div>
 
@@ -644,7 +608,7 @@
           <div class="settings-header-text">
             <span class="eyebrow">SUPPORT</span>
             <h1>Help Center</h1>
-            <p class="muted">Find answers, step-by-step guides, and support for Twittr</p>
+            <p class="muted">Find answers, step-by-step guides, and support for TwitterC</p>
           </div>
         </div>
 
@@ -668,7 +632,7 @@
 
           <div class="help-contact-box">
             <h3>Need further assistance?</h3>
-            <p class="muted">Send an inquiry to Twittr support and we will get back to you.</p>
+            <p class="muted">Send an inquiry to TwitterC support and we will get back to you.</p>
             <form id="help-contact-form" class="help-contact-form">
               <input type="text" id="help-ticket-subject" placeholder="Subject or topic" required />
               <textarea id="help-ticket-message" placeholder="Describe your question or issue in detail..." rows="3"
@@ -711,7 +675,7 @@
             data-username="mayacreates">Follow</button>
         </div><button class="show-more">Show more</button>
       </div>
-      <footer>Terms of Service&nbsp;&nbsp; Privacy Policy&nbsp;&nbsp; Cookie Policy<br />© 2026 Twittr</footer>
+      <footer>Terms of Service&nbsp;&nbsp; Privacy Policy&nbsp;&nbsp; Cookie Policy<br />© 2026 TwitterC</footer>
     </aside>
   </div>
 
@@ -815,8 +779,6 @@
       </div>
     </section>
   </div>
-  <div id="share-menu" class="share-menu hidden"><button type="button" data-share-action="copy">Copy
-      link</button><button type="button" data-share-action="native">Share...</button></div>
   <div id="post-more-menu" class="modal-backdrop hidden">
     <section class="modal repost-menu-modal" role="dialog" aria-modal="true" aria-labelledby="post-more-title"><button
         id="close-post-more-btn" class="modal-close" type="button" aria-label="Close post menu">×</button>
@@ -846,12 +808,12 @@
             X</div>
           <div class="tweet-body">
             <div class="tweet-header">
-              <strong class="tweet-name">Twittr</strong>
-              <span class="tweet-username">@twittr</span>
+              <strong class="tweet-name">TwitterC</strong>
+              <span class="tweet-username">@twitterc</span>
               <span class="tweet-time">· now</span>
             </div>
             <div class="tweet-content">
-              At the heart of Twittr are short messages — called posts — which may include photos, videos, links, and
+              At the heart of TwitterC are short messages — called posts — which may include photos, videos, links, and
               text.
             </div>
             <div class="tweet-actions">
@@ -987,40 +949,6 @@
     </form>
   </div>
 
-  <div id="new-call-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true"
-    aria-labelledby="new-call-title">
-    <div class="modal dm-new-modal-dialog">
-      <header class="dm-modal-header">
-        <button type="button" class="modal-close" id="close-new-call-btn" aria-label="Close modal">×</button>
-        <h2 id="new-call-title">Start a Call</h2>
-      </header>
-      <div class="dm-modal-search">
-        <span class="dm-search-icon" aria-hidden="true">⌕</span>
-        <input type="text" id="call-user-search-input" placeholder="Search people to call"
-          aria-label="Search people to call" autocomplete="off" />
-      </div>
-      <div class="dm-modal-user-list" id="call-user-search-results">
-        <p class="empty">Loading people...</p>
-      </div>
-    </div>
-  </div>
-
-  <div id="active-call-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true"
-    aria-labelledby="active-call-name">
-    <section class="modal active-call-card">
-      <div class="active-call-badge" id="active-call-type-label">Audio Call</div>
-      <div class="avatar dm-intro-avatar" id="active-call-avatar">U</div>
-      <h2 id="active-call-name">User</h2>
-      <p class="muted" id="active-call-handle">@user</p>
-      <p class="active-call-timer" id="active-call-timer">Connecting…</p>
-      <div class="active-call-controls">
-        <button type="button" id="call-mute-btn" class="btn-secondary">Mute</button>
-        <button type="button" id="call-camera-btn" class="btn-secondary hidden">Camera On</button>
-        <button type="button" id="call-end-btn" class="btn-danger">End Call</button>
-      </div>
-    </section>
-  </div>
-
   <div id="toast-region" class="toast-region" aria-live="polite"></div>
   <!--
     API_BASE_URL configuration
@@ -1032,6 +960,7 @@
   <script src="js/api.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/feed.js"></script>
+  <script src="js/share.js"></script>
   <script src="js/app.js"></script>
   <script src="js/emoji-data.js"></script>
   <script src="js/emoji-picker.js"></script>

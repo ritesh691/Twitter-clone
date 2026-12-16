@@ -1045,12 +1045,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 }
 
 .dm-composer-form:focus-within {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent);
+  border-color: var(--muted);
 }
 
 .dm-composer-input-wrapper {
   flex: 1;
+  min-width: 0;
   min-height: 28px;
   display: flex;
   align-items: center;
@@ -1059,7 +1059,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .dm-message-input {
   width: 100%;
   border: 0;
-  outline: 0;
+  -webkit-tap-highlight-color: transparent;
   background: transparent;
   color: var(--text);
   font-family: inherit;
@@ -1068,6 +1068,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   resize: none;
   max-height: 120px;
   padding: 0.25rem 0;
+}
+
+/* The rounded form already indicates focus. */
+.dm-message-input:focus {
+  outline: none;
+  box-shadow: none;
 }
 
 .dm-send-btn {
@@ -1368,6 +1374,7 @@ footer { padding: 0 .5rem; color: var(--muted); font-size: .68rem; line-height: 
   }
   .toast-region { right: .85rem; bottom: 82px; left: .85rem; }
   .mobile-compose-btn { position: fixed; right: 1rem; bottom: 84px; z-index: 6; display: grid; width: 56px; height: 56px; place-items: center; border: 0; border-radius: 50%; background: var(--accent); color: var(--accent-ink); box-shadow: var(--shadow); font-size: 1.8rem; }
+  body:has(#messages-view:not(.hidden) .dm-container.chat-active) .mobile-compose-btn { display: none; }
   .mobile-compose-btn:active { transform: scale(.94); }
   .modal { padding: 1.25rem; }
   .tweet-action { min-width: 40px; min-height: 40px; justify-content: center; }
@@ -2072,7 +2079,7 @@ footer { padding: 0 .5rem; color: var(--muted); font-size: .68rem; line-height: 
 }
 
 /* ==========================================================================
-   Lists, Communities, Calls, and History Views
+   Lists, Communities, and History Views
    ========================================================================== */
 .section-intro-row {
   display: flex;
@@ -2250,44 +2257,18 @@ footer { padding: 0 .5rem; color: var(--muted); font-size: .68rem; line-height: 
   background: color-mix(in srgb, var(--danger) 14%, transparent);
   color: var(--danger);
 }
-.active-call-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  max-width: 380px;
-  padding: 2rem 1.5rem;
-}
-.active-call-badge {
-  margin-bottom: 1rem;
-  padding: 0.25rem 0.75rem;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
-  color: var(--accent);
-  font-size: 0.76rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-.active-call-card h2 {
-  margin: 0 0 0.2rem;
-}
-.active-call-timer {
-  margin: 0.85rem 0 1.5rem;
-  font-size: 1.05rem;
-  font-weight: 700;
-  color: var(--repost);
-}
-.active-call-controls {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-}
-.btn-secondary.active-toggle {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-ink);
-}
 
+/* Post share sheet */
+#post-sheet{position:fixed;inset:auto 0 0;margin:0 auto;padding:0;width:min(100%,460px);max-width:100%;max-height:90dvh;border:1px solid #303947;border-radius:24px 24px 0 0;color:#f7f9fc;background:#161c26;font:16px system-ui;overscroll-behavior:contain}
+#post-sheet::backdrop{background:rgba(0,0,0,.58)}
+#post-sheet .share-panel{padding:10px 20px calc(20px + env(safe-area-inset-bottom))}
+#post-sheet h2{font-size:21px;margin:0 0 10px}
+#post-sheet h2:before{content:"";display:block;margin:0 auto 18px;width:40px;height:4px;border-radius:4px;background:#657386}
+#post-sheet button{display:flex;width:100%;align-items:center;gap:16px;border:none;border-radius:14px;padding:14px 8px;cursor:pointer;background:transparent;color:inherit;font:600 16px system-ui}
+#post-sheet button:hover{background:#222d3f}
+#post-sheet svg{width:24px;height:24px;fill:none;stroke:#58bcff;stroke-width:1.8;stroke-linecap:round}
+#post-sheet [data-close]{justify-content:center;border:1px solid #475466;margin-top:12px;border-radius:30px}
+#post-sheet form:not([hidden]){display:flex;gap:8px;padding:6px}
+#post-sheet input{min-width:0;flex:1;padding:10px;border:1px solid #475466;border-radius:12px;color:white;background:#101722;font-size:16px}
+#post-sheet form button{width:auto;padding:10px 18px;background:#106aa8}
+#post-sheet output{color:#a6dbff;font-size:14px}

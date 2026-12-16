@@ -194,7 +194,7 @@ document.addEventListener('click', (event) => {
   if (shareBtn) {
     event.preventDefault();
     event.stopPropagation();
-    openShareMenu(event, shareBtn.dataset.id);
+    postSheet(shareBtn.dataset.id);
     return;
   }
   const moreBtn = event.target.closest('.tweet-action.more-action');
@@ -517,30 +517,6 @@ function activeMoreTweet() {
   return document.querySelector(`[data-tweet-id="${activeMoreTweetId}"]`);
 }
 
-async function copyPostLink(tweetId) {
-  const id = tweetId || activeMoreTweetId;
-  if (!id) return;
-  const link = `${window.location.origin}${window.location.pathname}#tweet-${id}`;
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(link);
-    } else {
-      const area = document.createElement('textarea');
-      area.value = link;
-      area.style.position = 'fixed';
-      area.style.opacity = '0';
-      document.body.appendChild(area);
-      area.focus();
-      area.select();
-      document.execCommand('copy');
-      area.remove();
-    }
-    showToast('Link copied to clipboard');
-  } catch (error) {
-    showToast('Unable to copy link: ' + error.message);
-  }
-}
-
 function replyMarkup(reply) {
   const username = reply.author?.username || 'user';
   return `<div class="reply"><strong>@${escapeHtml(username.replace(/^@/, ''))}</strong><span>${escapeHtml(reply.content)}</span><small>${timeAgo(reply.createdAt)}</small></div>`;
@@ -624,31 +600,6 @@ async function submitReply() {
   }
 }
 
-function openShareMenu(event, tweetId) {
-  const menu = document.getElementById('share-menu');
-  menu.dataset.tweetId = tweetId;
-  menu.style.left = `${Math.min(event.clientX, window.innerWidth - 180)}px`;
-  menu.style.top = `${Math.min(event.clientY, window.innerHeight - 100)}px`;
-  menu.classList.remove('hidden');
-}
-
-async function shareTweet(action, tweetId) {
-  const id = tweetId || activeMoreTweetId || document.getElementById('share-menu')?.dataset?.tweetId;
-  if (!id) return;
-  const link = `${window.location.origin}${window.location.pathname}#tweet-${id}`;
-  try {
-    if (action === 'native' && navigator.share) {
-      await navigator.share({ title: 'Twittr post', text: 'Check out this post on Twittr', url: link });
-    } else {
-      await copyPostLink(id);
-    }
-  } catch (error) {
-    if (error.name !== 'AbortError') {
-      await copyPostLink(id);
-    }
-  }
-  document.getElementById('share-menu')?.classList.add('hidden');
-}
 async function loadBookmarks() { const container = document.getElementById('bookmark-list'); container.innerHTML = '<p class="loading">Loading bookmarks...</p>'; try { const tweets = await apiRequest('/tweets/bookmarks/list'); bookmarkedIds = new Set(tweets.map((tweet) => tweet.id)); renderTweets(container, tweets); } catch (error) { container.innerHTML = `<p class="empty">${escapeHtml(error.message)}<br><button class="retry-btn" data-retry="bookmarks">Retry</button></p>`; } }
 async function loadProfile(username = getCurrentUser().username) {
   const user = getCurrentUser();

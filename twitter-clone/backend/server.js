@@ -88,6 +88,10 @@ app.use('/api', (_req, res) => {
 // Health-check endpoint (Render & monitoring services use this)
 app.get('/health', (_req, res) => res.json({ status: 'ok', env: NODE_ENV }));
 
+app.get('/post/:id', (_req, res) => {
+  res.sendFile(path.join(__dirname, '../frontend/post.html'));
+});
+
 // SPA fallback — serve index.html for any unmatched GET
 app.get('*', (_req, res) => {
   res.sendFile(path.join(__dirname, '../frontend/index.html'));

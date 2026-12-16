@@ -1,5 +1,4 @@
 {
-  
   "version": 2,
   "builds": [
     {
@@ -8,6 +7,10 @@
     }
   ],
   "routes": [
+    {
+      "src": "/post/([A-Za-z0-9_-]+)/?",
+      "dest": "/post.html"
+    },
     {
       "src": "/api",
       "dest": "https://twitter-clone-backend-0ulc.onrender.com/api"
